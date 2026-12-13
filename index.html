@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Milayer — 网易云曲库 · Apple Music 式逐字歌词的 Windows 播放器</title>
+<meta name="description" content="Milayer 是一个自己写的音乐播放器：网易云音乐曲库、TTML / AMLL 逐字歌词、随心听、遥控器模式，Tauri 2 + Rust 打包成 22px 圆角无边框窗口，Windows 10 / 11 免费下载。">
+<meta name="theme-color" content="#050505">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://milayer.kesug.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Milayer">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="Milayer — 不必听懂，旋律也会记住你">
+<meta property="og:description" content="网易云曲库 · Apple Music 式逐字歌词 · 22px 圆角无边框窗口。Windows 10 / 11，免费下载。">
+<meta property="og:url" content="https://milayer.kesug.com/">
+<meta property="og:image" content="https://milayer.kesug.com/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Milayer 主页截图">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Milayer — 不必听懂，旋律也会记住你">
+<meta name="twitter:description" content="网易云曲库 · Apple Music 式逐字歌词，装进一个 22px 圆角的无边框窗口。">
+<meta name="twitter:image" content="https://milayer.kesug.com/assets/og.jpg">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='116' fill='%23121218'/%3E%3Crect x='88' y='206' width='62' height='100' rx='31' fill='%23ffffff' opacity='.5'/%3E%3Crect x='225' y='116' width='62' height='280' rx='31' fill='%23ffffff'/%3E%3Crect x='362' y='168' width='62' height='176' rx='31' fill='%23ffffff' opacity='.8'/%3E%3C/svg%3E">
+<link rel="preload" as="image" href="assets/home.webp" type="image/webp" fetchpriority="high">
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Milayer",
+  "url": "https://milayer.kesug.com/",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Windows 10, Windows 11",
+  "softwareVersion": "2.79.0",
+  "screenshot": "https://milayer.kesug.com/assets/home.webp",
+  "downloadUrl": "https://github.com/YinXue427/YinXue-Milayer-Desktop/releases",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+  "author": { "@type": "Person", "name": "YinXue", "url": "https://github.com/YinXue427" }
+}
+</script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#050505;
+    --panel:rgba(255,255,255,.038);
+    --panel-2:rgba(255,255,255,.062);
+    --line:rgba(255,255,255,.08);
+    --line-2:rgba(255,255,255,.14);
+    --text:#fff;
+    --muted:#a3a3ad;
+    --muted-2:#7e7e88;
+    --spring:linear(0,.0142,.0516,.1054,.1703,.2416,.3159,.3905,.4632,.5326,.5975,.6574,.7118,.7606,.8039,.8419,.8748,.903,.9269,.9468,.9633,.9768,.9875,.996,1.0025,1.0073,1.0107,1.013,1.0144,1.0151,1.0151,1.0148,1.0141,1.0132,1.0122,1.0111,1.01,1.0089,1.0078,1.0067,1.0058,1.0049,1.0041,1.0034,1.0028,1.0022,1.0017,1.0013,1);
+  }
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);color:var(--text);
+    font:15px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(900px 620px at 18% -8%, rgba(122,132,255,.10), transparent 62%),
+      radial-gradient(760px 520px at 88% 4%, rgba(255,150,110,.075), transparent 60%),
+      radial-gradient(900px 700px at 50% 110%, rgba(255,255,255,.03), transparent 60%);
+  }
+  ::selection{background:rgba(255,255,255,.22)}
+  a{color:inherit;text-decoration:none}
+  img{display:block;max-width:100%}
+  p{text-wrap:pretty}
+
+  .wrap{width:min(1120px,calc(100% - 64px));margin:0 auto;position:relative;z-index:1}
+  @media (max-width:760px){ .wrap{width:calc(100% - 40px)} }
+
+  /* ===== 顶栏 ===== */
+  .nav{
+    position:sticky;top:0;z-index:60;
+    background:rgba(5,5,5,.82);
+    backdrop-filter:blur(22px) saturate(150%);
+    -webkit-backdrop-filter:blur(22px) saturate(150%);
+    border-bottom:1px solid transparent;
+    transition:border-color .3s, background .3s;
+  }
+  .nav.scrolled{border-bottom-color:var(--line);background:rgba(5,5,5,.9)}
+  .nav-inner{height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand svg{width:22px;height:22px;flex:none}
+  .brand svg.brand-mark{width:30px;height:30px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06)}
+  .brand b{font-size:15px;font-weight:650;letter-spacing:.01em}
+  .brand i{font-style:normal;font-size:11px;color:var(--muted-2);letter-spacing:.12em;text-transform:uppercase;margin-left:2px}
+  .nav-links{display:flex;align-items:center;gap:28px}
+  .nav-links a{font-size:13.5px;color:var(--muted);transition:color .2s}
+  .nav-links a:hover{color:var(--text)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    height:38px;padding:0 18px;border-radius:999px;
+    background:#fff;color:#0a0a0c;font-size:13.5px;font-weight:600;
+    border:1px solid rgba(255,255,255,.9);
+    transition:transform .3s var(--spring), box-shadow .3s, background .2s;
+    will-change:transform;
+  }
+  .btn:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(255,255,255,.16)}
+  .btn:active{transform:translateY(0) scale(.985)}
+  .btn.ghost{background:rgba(255,255,255,.06);color:#fff;border-color:var(--line-2);backdrop-filter:blur(20px)}
+  .btn.ghost:hover{background:rgba(255,255,255,.1);box-shadow:0 8px 26px rgba(0,0,0,.4)}
+  .nav-toggle{
+    display:none;width:36px;height:36px;border-radius:11px;flex:none;position:relative;
+    background:rgba(255,255,255,.06);border:1px solid var(--line);
+    align-items:center;justify-content:center;cursor:pointer;color:#fff;
+  }
+  .nav-toggle span{position:absolute;left:50%;top:50%;display:block;width:15px;height:1.5px;background:currentColor;border-radius:2px;
+    transition:transform .32s var(--spring);transform:translate(-50%,-50%)}
+  .nav-toggle span:first-child{transform:translate(-50%,calc(-50% - 3.5px))}
+  .nav-toggle span:last-child{transform:translate(-50%,calc(-50% + 3.5px))}
+  .nav.open .nav-toggle span:first-child{transform:translate(-50%,-50%) rotate(45deg)}
+  .nav.open .nav-toggle span:last-child{transform:translate(-50%,-50%) rotate(-45deg)}
+  .nav-panel{
+    display:none;position:absolute;left:0;right:0;top:100%;
+    background:#08080a;
+    border-bottom:1px solid var(--line);
+    padding:8px 20px 18px;
+  }
+  .nav.open .nav-panel{display:block}
+  .nav-panel a{display:block;padding:11px 0;font-size:14px;color:var(--muted);border-bottom:1px solid rgba(255,255,255,.04)}
+  .nav-panel a:last-child{border-bottom:0;color:#fff}
+  .nav-scrim{display:none;position:fixed;inset:64px 0 0;z-index:55;background:rgba(3,3,4,.6);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .nav-scrim.on{display:block}
+  @media (max-width:720px){
+    .nav-links{display:none}
+    .nav-inner{gap:8px}
+    .nav-inner .btn{margin-left:auto;padding:0 15px}
+    .nav-toggle{display:inline-flex}
+  }
+  @media (max-width:560px){ .brand i{display:none} }
+
+  /* ===== Hero ===== */
+  .hero{padding:104px 0 0;position:relative}
+  .eyebrow{
+    display:flex;align-items:center;gap:12px;
+    font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted-2);
+  }
+  .eyebrow em{font-style:normal;width:26px;height:1px;background:rgba(255,255,255,.22)}
+  .eyebrow b{font-weight:inherit;letter-spacing:inherit;color:var(--muted)}
+  h1{
+    margin:26px 0 0;font-size:clamp(38px,5.6vw,74px);line-height:1.1;
+    font-weight:680;letter-spacing:-.03em;
+    max-width:16em;text-wrap:balance;
+  }
+  h1 span{color:var(--muted-2)}
+  .wx{
+    margin-top:20px;display:flex;align-items:center;gap:9px;
+    font-size:13.5px;color:var(--muted-2);letter-spacing:.02em;
+    opacity:0;transition:opacity .6s ease;
+  }
+  .wx.on{opacity:1}
+  .wx .sep{opacity:.45}
+  .lede{margin-top:22px;max-width:36em;font-size:16px;line-height:1.75;color:var(--muted)}
+  .lede b{color:#fff;font-weight:600}
+  .cta{margin-top:34px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .cta-meta{font-size:12px;color:var(--muted-2)}
+
+  .shot{
+    margin-top:58px;position:relative;
+    border-radius:22px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.1);
+    box-shadow:0 50px 140px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.03) inset;
+    background:#0b0b0e;
+    transform:translateZ(0);
+    transition:transform .8s var(--spring), box-shadow .6s;
+  }
+  .shot img{width:100%;height:auto}
+  .shot::after{
+    content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+  }
+  .shot:hover{box-shadow:0 60px 160px -18px rgba(0,0,0,.9)}
+  .shot-cap{
+    display:flex;justify-content:space-between;gap:16px;
+    padding:18px 4px 0;font-size:12px;color:var(--muted-2);
+  }
+
+  /* ===== 通用区块 ===== */
+  section{padding:112px 0 0;scroll-margin-top:80px}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:34px}
+  .sec-head h2{font-size:clamp(24px,3vw,34px);font-weight:660;letter-spacing:-.02em}
+  .sec-head p{font-size:13px;color:var(--muted-2);max-width:26em;text-align:right}
+
+  /* ===== 特性 Bento ===== */
+  .bento{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;align-items:start}
+  .card{
+    grid-column:auto;
+    position:relative;overflow:hidden;
+    padding:26px;
+    border-radius:22px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    transition:border-color .35s, background .35s, transform .5s var(--spring);
+  }
+  .card:hover{border-color:var(--line-2);background:var(--panel-2);transform:translateY(-2px)}
+  .card.wide{grid-column:span 2}
+  .card.half{grid-column:auto}
+  .card h3{font-size:15.5px;font-weight:640;display:flex;align-items:center;gap:10px}
+  .card h3 svg{width:17px;height:17px;flex:none;opacity:.85}
+  .card p{margin-top:10px;font-size:13.5px;line-height:1.7;color:var(--muted)}
+  .card .tag{
+    display:inline-block;margin-top:14px;font-size:11px;letter-spacing:.06em;
+    color:var(--muted-2);padding:3px 9px;border-radius:7px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);
+  }
+  .card .pic{
+    margin:20px -26px -26px;border-top:1px solid var(--line);
+    background:rgba(0,0,0,.35);
+  }
+  .card .pic img{width:100%;height:auto}
+  .card .pic.tight{margin:18px -26px -26px}
+  .pic-queue{padding:22px 0 0;background:transparent;border-top:0}
+  .card .pic.pic-queue img{width:200px;height:300px;object-fit:cover;object-position:top;margin:0 auto;border-radius:14px;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 40px rgba(0,0,0,.6)}
+  .pic-tray{padding:22px 0 0;background:transparent;border-top:0;height:322px;display:flex;align-items:center;justify-content:center}
+  .card .pic.pic-tray img{width:190px;height:230px;object-fit:cover;object-position:top;margin:0 auto;border-radius:14px;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 40px rgba(0,0,0,.6)}
+  @media (max-width:760px){
+    .bento{grid-template-columns:1fr}
+    .card.wide{grid-column:span 1}
+    .card .pic.pic-queue img{width:170px;height:255px}
+  }
+  /* ===== 近况 ===== */
+  .updates{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .updates > div{padding:24px;border-radius:18px;background:var(--panel);border:1px solid var(--line);
+    display:flex;flex-direction:column;gap:9px;transition:border-color .3s,background .3s,transform .5s var(--spring)}
+  .updates > div:hover{border-color:var(--line-2);background:var(--panel-2);transform:translateY(-2px)}
+  .updates svg{width:18px;height:18px;opacity:.82}
+  .updates strong{font-size:14.5px;font-weight:640}
+  .updates span{font-size:12.5px;color:var(--muted);line-height:1.7}
+  @media (max-width:920px){ .updates{grid-template-columns:1fr 1fr} }
+  @media (max-width:480px){ .updates{grid-template-columns:1fr} }
+
+  /* ===== 大图区 ===== */
+  .gallery{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .gallery .shot{margin:0}
+  @media (max-width:900px){ .gallery{grid-template-columns:1fr} }
+
+  /* ===== 技术 ===== */
+  .tech-more{margin-top:22px;font-size:14px;color:var(--muted)}
+  .tech-more a{color:var(--text);border-bottom:1px solid var(--line-2);padding-bottom:2px}
+  .tech-more a:hover{border-color:var(--text)}
+  .tech{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+    background:var(--line);border:1px solid var(--line);border-radius:22px;overflow:hidden;
+  }
+  .tech div{background:#08080a;padding:26px 24px;display:flex;flex-direction:column;gap:6px}
+  .tech strong{font-size:14px;font-weight:640}
+  .tech span{font-size:12px;color:var(--muted-2);line-height:1.7}
+  @media (max-width:820px){ .tech{grid-template-columns:1fr 1fr} }
+  @media (max-width:460px){ .tech{grid-template-columns:1fr} }
+
+  /* ===== 下载 ===== */
+  .dl{
+    margin-top:0;border-radius:26px;padding:56px;
+    border:1px solid var(--line-2);
+    background:
+      radial-gradient(700px 400px at 82% 0%, rgba(255,150,110,.10), transparent 60%),
+      radial-gradient(600px 400px at 10% 100%, rgba(122,132,255,.10), transparent 60%),
+      rgba(255,255,255,.035);
+    display:flex;align-items:center;justify-content:space-between;gap:40px;flex-wrap:wrap;
+  }
+  .dl h2{font-size:clamp(24px,3vw,32px);font-weight:660;letter-spacing:-.02em}
+  .dl p{margin-top:10px;font-size:13.5px;color:var(--muted);max-width:30em}
+  .dl .ops{display:flex;gap:12px;flex-wrap:wrap}
+  .dl small{display:block;margin-top:14px;font-size:11.5px;color:var(--muted-2)}
+
+  footer{
+    margin-top:96px;padding:34px 0 16px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
+    font-size:12px;color:var(--muted-2);
+  }
+  footer .fl{display:flex;gap:20px;flex-wrap:wrap}
+  .legal{padding:0 0 46px;font-size:11.5px;line-height:1.7;color:var(--muted-2)}
+
+  /* ===== 入场：只有 .js 时才隐藏，避免无脚本/爬虫看到空白 ===== */
+  .js .up{opacity:0;transform:translateY(18px);transition:opacity .8s cubic-bezier(.22,1,.36,1), transform .8s cubic-bezier(.22,1,.36,1)}
+  .js .up.in{opacity:1;transform:none}
+  .js .no-js-hidden{opacity:1}
+
+  .shot img,.card .pic img{cursor:zoom-in}
+  .lb{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:4vmin;
+    background:rgba(3,3,4,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+    opacity:0;visibility:hidden;transition:opacity .28s ease,visibility .28s}
+  .lb.on{opacity:1;visibility:visible}
+  .lb img{max-width:94vw;max-height:92vh;border-radius:16px;border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 40px 120px rgba(0,0,0,.7);transform:scale(.985);transition:transform .3s var(--spring)}
+  .lb.on img{transform:scale(1)}
+  .lb .hint{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:12px;color:var(--muted-2)}
+
+  :focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:3px;border-radius:8px}
+
+  @media (prefers-reduced-motion:reduce){
+    .js .up{opacity:1;transform:none;transition:none}
+    html{scroll-behavior:auto}
+    .shot{transition:none}
+  }
+
+  @media (max-width:640px){
+    .hero{padding-top:82px}
+    h1{font-size:32px;letter-spacing:-.02em}
+    .lede{font-size:15px}
+    .sec-head{flex-direction:column;align-items:flex-start;gap:10px}
+    .sec-head p{text-align:left}
+    .dl{padding:32px 24px;border-radius:22px}
+    .dl .ops{width:100%}
+    .dl .ops .btn{flex:1 1 auto}
+    .shot-cap{font-size:11px}
+  }
+  @media (max-width:360px){
+    h1{font-size:28px}
+    .btn{height:36px;padding:0 14px;font-size:13px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 顶栏 ===== -->
+<nav class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Milayer 首页">
+      <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true">
+        <defs>
+          <linearGradient id="mkBg" x1="0" y1="0" x2=".28" y2="1">
+            <stop offset="0" stop-color="#33333e"/><stop offset="1" stop-color="#0a0a0e"/>
+          </linearGradient>
+          <linearGradient id="mkBar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9c9d2"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="116" fill="url(#mkBg)"/>
+        <rect x="1.5" y="1.5" width="509" height="509" rx="114.5" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="3"/>
+        <rect x="88" y="206" width="62" height="100" rx="31" fill="url(#mkBar)" opacity=".46"/>
+        <rect x="225" y="116" width="62" height="280" rx="31" fill="url(#mkBar)"/>
+        <rect x="362" y="168" width="62" height="176" rx="31" fill="url(#mkBar)" opacity=".78"/>
+      </svg>
+      <b>Milayer</b>
+      <i>Music Player</i>
+    </a>
+    <div class="nav-links">
+      <a href="#features">特性</a>
+      <a href="#new">近况</a>
+      <a href="#shots">界面</a>
+      <a href="#tech">技术</a>
+      <a href="docs.html">文档</a>
+    </div>
+    <a class="btn" href="#download">下载</a>
+    <button class="nav-toggle" id="navToggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="navPanel">
+      <span></span><span></span>
+    </button>
+  </div>
+  <div class="nav-panel" id="navPanel">
+    <a href="#features">特性</a>
+    <a href="#new">近况</a>
+    <a href="#shots">界面</a>
+    <a href="#tech">技术</a>
+    <a href="docs.html">文档</a>
+    <a href="#download">下载</a>
+  </div>
+</nav>
+<div class="nav-scrim" id="navScrim"></div>
+
+<!-- ===== Hero ===== -->
+<header class="hero wrap" id="top">
+  <div class="eyebrow up"><em aria-hidden="true"></em><span>FROM <b id="locText">LOCATING</b> · WELCOME</span></div>
+  <h1 class="up" id="slogan">不必听懂，<br>旋律也会记住你<span>。</span></h1>
+  <div class="wx" id="wxRow" aria-live="polite">
+    <span id="wxIcon">🎧</span>
+    <span id="wxTemp">--° ~ --°</span>
+    <span class="sep">·</span>
+    <span id="wxDesc">正在读取天气</span>
+  </div>
+  <p class="lede up">
+    一个自己写的音乐播放器。<b>网易云音乐</b>的曲库，<b>Apple Music 式</b>的逐字歌词，
+    装进一个 22px 圆角的无边框窗口。
+  </p>
+  <div class="cta up">
+    <a class="btn" href="#download">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 19.5h15"/></svg>
+      <span>下载 Windows 版</span>
+    </a>
+    <a class="btn ghost" href="#features"><span>看看它有什么</span></a>
+    <span class="cta-meta">Windows 10 / 11 · x64 · v2.79.0</span>
+  </div>
+
+  <div class="shot up" id="heroShot">
+    <picture>
+      <source srcset="assets/home.webp" type="image/webp">
+      <img src="assets/home.png" alt="Milayer 主页截图：侧边栏、官方榜单与推荐歌单" width="2720" height="1720" fetchpriority="high" decoding="async">
+    </picture>
+  </div>
+  <div class="shot-cap up">
+    <span>主页 · 官方榜单与推荐歌单</span>
+    <span>点击放大 · 1360 × 860 @2x</span>
+  </div>
+</header>
+
+<!-- ===== 特性 ===== -->
+<section class="wrap" id="features">
+  <div class="sec-head up">
+    <h2>它长什么样，怎么用</h2>
+    <p>没有多余的按钮，能关掉的东西都关掉了。</p>
+  </div>
+
+  <div class="bento">
+    <div class="card wide up">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M4 12h6M4 17h11"/><path d="M17.5 8.5v8"/><circle cx="17.5" cy="18" r="2.1"/></svg>
+        <span>逐字歌词 · TTML / AMLL</span>
+      </h3>
+      <p>解析 Apple Music 的 TTML：逐字高亮、和声分色、对唱双行。全屏时只剩封面和歌词，窗口控制整组让位。</p>
+      <span class="tag">karaoke · 逐字 · 弹簧滚动</span>
+      <div class="pic">
+        <picture>
+          <source srcset="assets/lyrics.webp" type="image/webp">
+          <img src="assets/lyrics.png" alt="全屏歌词界面：逐字高亮与封面背景" width="2720" height="1720" loading="lazy" decoding="async">
+        </picture>
+      </div>
+    </div>
+
+    <div class="card up">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>
+        <span>播放队列</span>
+      </h3>
+      <p>当前这首钉在第一行，往上是听过的，往下是接下来。历史项自动淡出。</p>
+      <div class="pic tight pic-queue">
+        <picture>
+          <source srcset="assets/queue-panel.webp" type="image/webp">
+          <img src="assets/queue-panel.png" alt="播放队列面板：当前歌曲与接下来播放" width="900" height="1720" loading="lazy" decoding="async">
+        </picture>
+      </div>
+    </div>
+
+    <div class="card up">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 9h17"/><circle cx="6.6" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg>
+        <span>托盘菜单</span>
+      </h3>
+      <p>右键任务栏图标：封面、上一首下一首、波浪进度条，还有搜索、我的、设置、退出。</p>
+      <div class="pic tight pic-tray">
+        <picture>
+          <source srcset="assets/tray.webp" type="image/webp">
+          <img src="assets/tray.png" alt="任务栏托盘的右键菜单" width="522" height="632" loading="lazy" decoding="async">
+        </picture>
+      </div>
+    </div>
+
+    <div class="card half up">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="4"/><path d="M8 12h8"/></svg>
+        <span>无边框窗口</span>
+      </h3>
+      <p>整窗 22px 圆角，透明背景。三颗键平时只是符号，鼠标移上去才亮成低饱和的红绿灯——黄、绿、红。</p>
+      <span class="tag">hover 才出现</span>
+    </div>
+
+    <div class="card half up">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0 4 4m-4-4L8 8"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+        <span>本地文件</span>
+      </h3>
+      <p>拖进来就能放，和在线歌曲进同一个队列，封面和标签自己读。</p>
+    </div>
+
+    <div class="card half up">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 15c2.2 0 2.2-6 4.4-6s2.2 6 4.4 6 2.2-6 4.4-6 2.2 6 4.8 6" stroke-linejoin="round"/></svg>
+        <span>波浪进度条</span>
+      </h3>
+      <p>已播段是一条持续流动的正弦波，暂停时振幅慢慢收成一条直线，播放头也跟着变。</p>
+    </div>
+
+    <div class="card half up">
+      <h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9 10.2v3.6M15 10.2v3.6"/></svg>
+        <span>网易云音源</span>
+      </h3>
+      <p>搜索、榜单、歌单、每日推荐；登录后同步收藏和歌单。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 近况 ===== -->
+<section class="wrap" id="new">
+  <div class="sec-head up">
+    <h2>最近加进来的</h2>
+    <p>都是自己用着不顺手，才回头补的。</p>
+  </div>
+  <div class="updates">
+    <div class="up">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><circle cx="12" cy="8" r="1.6"/><path d="M9 13h6M9 16.5h3"/></svg>
+      <strong>遥控器模式</strong>
+      <span>方向键、OK、返回全适配；长按 OK 直接进全屏播放器，躺在床上也懒得伸手。</span>
+    </div>
+    <div class="up">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><path d="M18.5 15.5v6M18.5 15.5l-2 2M18.5 15.5l2 2" stroke-width="1.4"/></svg>
+      <strong>播放列表管理器</strong>
+      <span>拖动就能改顺序，划走即删除，图标是圆角小方块，换位置时有过渡动画。</span>
+    </div>
+    <div class="up">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3.5 7.5h12M3.5 12h9M3.5 16.5h7"/><path d="M17 8.5l3 3-3 3" stroke-linejoin="round"/></svg>
+      <strong>随心听 · 缓存</strong>
+      <span>一次把 7 个歌单存在本地，24 小时内「换一换」直接随机抽，不再重复请求接口。</span>
+    </div>
+    <div class="up">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="4" width="7.5" height="16" rx="2"/><rect x="13" y="4" width="7.5" height="7" rx="2"/><path d="M13 14.5h7.5"/></svg>
+      <strong>两种展示模式</strong>
+      <span>封面板块和传统板块一键切换，传统列表对齐 Apple Music：时长靠右，行距更松。</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 界面 ===== -->
+<section class="wrap" id="shots">
+  <div class="sec-head up">
+    <h2>播放页和队列</h2>
+    <p>封面取色做背景，整个窗口跟着专辑一起变。</p>
+  </div>
+  <div class="gallery">
+    <div class="shot up">
+      <picture>
+        <source srcset="assets/player.webp" type="image/webp">
+        <img src="assets/player.png" alt="Milayer 播放页：封面取色背景与完整歌词" width="2720" height="1720" loading="lazy" decoding="async">
+      </picture>
+    </div>
+    <div class="shot up">
+      <picture>
+        <source srcset="assets/queue.webp" type="image/webp">
+        <img src="assets/queue.png" alt="播放队列抽屉" width="2720" height="1720" loading="lazy" decoding="async">
+      </picture>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 技术 ===== -->
+<section class="wrap" id="tech">
+  <div class="sec-head up">
+    <h2>怎么搭的</h2>
+    <p>没有框架，没有构建，一个 HTML 加几个 script。</p>
+  </div>
+  <div class="tech up">
+    <div><strong>Tauri 2</strong><span>无边框透明窗口，22px 圆角，托盘与全屏走原生命令。</span></div>
+    <div><strong>Rust · axum</strong><span>内置本地后端，转发网易云接口，绕开浏览器跨域。</span></div>
+    <div><strong>原生 JavaScript</strong><span>没有 React 也没有打包器，改一行刷新就见效。</span></div>
+    <div><strong>TTML / AMLL</strong><span>逐字、和声、对唱时间轴，自己写解析器。</span></div>
+  </div>
+  <p class="tech-more up">想自己跑起来、改歌词动效或者打包桌面版？<a href="docs.html">17 章开发文档</a>把模块、接口、缓存键和踩过的坑都写下来了。</p>
+</section>
+
+<!-- ===== 下载 ===== -->
+<section class="wrap" id="download">
+  <div class="dl up">
+    <div>
+      <h2>带走一份</h2>
+      <p>Windows 10 / 11 x64。安装版装完即用，便携版解压就跑；下载后如果遇到 SmartScreen 提示，选「更多信息 → 仍要运行」。</p>
+      <small>需要 WebView2 运行时，安装版会自动处理（Windows 11 已内置）；Windows 7 不支持。当前版本 v2.79.0，开发中，接口和功能仍在调整。</small>
+    </div>
+    <div class="ops">
+      <a class="btn" href="https://github.com/YinXue427/YinXue-Milayer-Desktop/releases/download/v2.79.0/Milayer_2.79.0_x64-setup.exe" target="_blank" rel="noopener">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 19.5h15"/></svg>
+        <span>下载安装包 · 2.4 MB</span>
+      </a>
+      <a class="btn ghost" href="https://github.com/YinXue427/YinXue-Milayer-Desktop/releases/tag/v2.79.0" target="_blank" rel="noopener"><span>Release 页（含便携版）</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 页脚 ===== -->
+<footer class="wrap">
+  <div class="fl">
+    <span>© 2026 Milayer</span>
+    <span>由 YinXue 构建</span>
+    <a href="docs.html" style="color:var(--muted-2)">开发文档</a>
+    <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop" target="_blank" rel="noopener" style="color:var(--muted-2)">GitHub</a>
+    <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop/issues" target="_blank" rel="noopener" style="color:var(--muted-2)">问题反馈</a>
+  </div>
+  <div class="fl">
+    <span>网易云音乐曲库 · Apple Music 歌词格式</span>
+  </div>
+</footer>
+<div class="wrap legal">非官方客户端，与网易云音乐、Apple 均无隶属关系；歌曲、封面与歌词版权归各自权利人所有。</div>
+
+<div class="lb" id="lb" aria-hidden="true"><img alt=""><div class="hint">点击任意位置关闭</div></div>
+
+<script>
+(function () {
+  var nav = document.getElementById('nav');
+  var toggle = document.getElementById('navToggle');
+  var panel = document.getElementById('navPanel');
+
+  var onScroll = function () {
+    nav.classList.toggle('scrolled', window.scrollY > 12);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  function closeMenu() {
+    nav.classList.remove('open');
+    var sc = document.getElementById('navScrim');
+    if (sc) sc.classList.remove('on');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', '打开菜单');
+    }
+  }
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      var open = nav.classList.toggle('open');
+      var sc = document.getElementById('navScrim');
+      if (sc) sc.classList.toggle('on', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
+    });
+  }
+  if (panel) {
+    [].forEach.call(panel.querySelectorAll('a'), function (a) {
+      a.addEventListener('click', closeMenu);
+    });
+  }
+  var scrim = document.getElementById('navScrim');
+  if (scrim) scrim.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+
+  var items = [].slice.call(document.querySelectorAll('.up'));
+  if (!('IntersectionObserver' in window)) {
+    items.forEach(function (el) { el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var el = e.target;
+        var sibs = el.parentElement ? [].slice.call(el.parentElement.children).filter(function (n) { return n.classList.contains('up'); }) : [];
+        var idx = Math.max(0, sibs.indexOf(el));
+        el.style.transitionDelay = Math.min(idx * 70, 280) + 'ms';
+        el.classList.add('in');
+        io.unobserve(el);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    items.forEach(function (el) { io.observe(el); });
+  }
+
+  /* 截图灯箱 */
+  var lb = document.getElementById('lb');
+  var lbImg = lb ? lb.querySelector('img') : null;
+  function openLB(src, alt) {
+    if (!lb || !lbImg) return;
+    lbImg.src = src; lbImg.alt = alt || '';
+    lb.classList.add('on'); lb.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLB() {
+    if (!lb) return;
+    lb.classList.remove('on'); lb.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+  [].forEach.call(document.querySelectorAll('.shot img, .card .pic img'), function (img) {
+    img.addEventListener('click', function () { openLB(img.currentSrc || img.src, img.alt); });
+  });
+  if (lb) {
+    lb.addEventListener('click', closeLB);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLB(); });
+  }
+
+  var shot = document.getElementById('heroShot');
+  if (shot && window.matchMedia('(pointer:fine)').matches && !window.matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    var raf = 0, tx = 0, ty = 0;
+    var hero = document.querySelector('.hero');
+    hero.addEventListener('mousemove', function (e) {
+      var r = shot.getBoundingClientRect();
+      var cx = (e.clientX - (r.left + r.width / 2)) / r.width;
+      var cy = (e.clientY - (r.top + r.height / 2)) / r.height;
+      tx = Math.max(-1, Math.min(1, cx)) * 5;
+      ty = Math.max(-1, Math.min(1, cy)) * 3.2;
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        shot.style.transform = 'perspective(1400px) rotateY(' + (-tx * 0.5).toFixed(2) + 'deg) rotateX(' + (ty * 0.4).toFixed(2) + 'deg)';
+        raf = 0;
+      });
+    });
+    hero.addEventListener('mouseleave', function () {
+      shot.style.transform = '';
+    });
+  }
+})();
+</script>
+<script>
+/* ===== 首屏文案：随机 slogan + 定位城市 + 天气 ===== */
+(function () {
+  var SLOGANS = [
+    '准备接受音符的<br>包裹了吗？',
+    '今天想听点什么？',
+    '戴上耳机，<br>世界与你无关。',
+    '让旋律治愈<br>你的疲惫。',
+    '音乐是灵魂的<br>避风港。',
+    '遇见一首好歌，<br>就像遇见一个老朋友。',
+    '开启你的<br>专属听觉漫游。',
+    '愿音乐与你同在。'
+  ];
+  var el = document.getElementById('slogan');
+  if (el) el.innerHTML = SLOGANS[Math.floor(Math.random() * SLOGANS.length)];
+
+  var loc = document.getElementById('locText');
+  var row = document.getElementById('wxRow');
+  var tEl = document.getElementById('wxTemp');
+  var dEl = document.getElementById('wxDesc');
+  var iEl = document.getElementById('wxIcon');
+
+  function setWeather(desc, temp, icon) {
+    if (tEl) {
+      tEl.textContent = temp || '';
+      tEl.style.display = temp ? '' : 'none';
+    }
+    var sep = document.querySelector('.wx .sep');
+    if (sep) sep.style.display = temp ? '' : 'none';
+    if (dEl) dEl.textContent = desc;
+    if (iEl) iEl.textContent = icon;
+    if (row) row.classList.add('on');
+  }
+
+  function tzCity() {
+    var map = {
+      'Asia/Shanghai': '中国', 'Asia/Hong_Kong': '香港', 'Asia/Macau': '澳门', 'Asia/Taipei': '台北',
+      'Asia/Tokyo': '东京', 'Asia/Seoul': '首尔', 'Asia/Singapore': '新加坡', 'Europe/London': '伦敦',
+      'Europe/Paris': '巴黎', 'America/New_York': '纽约', 'America/Los_Angeles': '洛杉矶',
+      'America/Chicago': '芝加哥', 'Australia/Sydney': '悉尼'
+    };
+    try {
+      var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (map[tz]) return map[tz];
+      var last = (tz || '').split('/').pop().replace(/_/g, ' ');
+      return last || '地球';
+    } catch (e) { return '地球'; }
+  }
+
+  function timeout(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error('timeout')); }, ms);
+      promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
+  function getJSON(url, ms) {
+    return timeout(fetch(url, { cache: 'no-store', referrerPolicy: 'no-referrer' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }), ms || 4500);
+  }
+
+  var GEO = [
+    function () { return getJSON('https://api.ip.sb/geoip', 2500).then(function (g) { return { lat: g.latitude, lon: g.longitude, city: g.city || g.region }; }); },
+    function () { return getJSON('https://api.ipapi.is/', 3000).then(function (g) { var l = g.location || {}; return { lat: g.lat != null ? g.lat : l.latitude, lon: g.lon != null ? g.lon : l.longitude, city: g.city || l.city || g.region }; }); },
+    function () {
+      return getJSON('https://ipinfo.io/json', 2500).then(function (g) {
+        var p = (g.loc || '').split(',');
+        return { lat: parseFloat(p[0]), lon: parseFloat(p[1]), city: g.city || g.region };
+      });
+    }
+  ];
+  function tryGeo(i) {
+    if (i >= GEO.length) return Promise.reject(new Error('no geo'));
+    return GEO[i]().catch(function () { return tryGeo(i + 1); });
+  }
+
+  function parseWeather(c) {
+    if (c === 0) return { d: '晴朗无云', i: '☀️', r: false };
+    if (c >= 1 && c <= 3) return { d: '多云转晴', i: '⛅', r: false };
+    if (c >= 45 && c <= 48) return { d: '有雾', i: '🌫️', r: false };
+    if (c >= 51 && c <= 67) return { d: '有雨', i: '🌧️', r: true };
+    if (c >= 71 && c <= 77) return { d: '下雪', i: '❄️', r: false };
+    if (c >= 80 && c <= 82) return { d: '阵雨', i: '🌦️', r: true };
+    if (c >= 95) return { d: '雷阵雨', i: '⛈️', r: true };
+    return { d: '宜听歌', i: '🎵', r: false };
+  }
+
+  function showWeather(lat, lon) {
+    return getJSON('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
+      '&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto', 5000)
+      .then(function (w) {
+        var max = Math.round(w.daily.temperature_2m_max[0]);
+        var min = Math.round(w.daily.temperature_2m_min[0]);
+        var info = parseWeather(w.daily.weather_code[0]);
+        setWeather(info.d + ' · ' + (info.r ? '记得带伞' : '适合听歌'), min + '° ~ ' + max + '°', info.i);
+      });
+  }
+
+  if (loc) loc.textContent = tzCity().toUpperCase();
+
+  var geoDone = false;
+  tryGeo(0).then(function (g) {
+    if (typeof g.lat !== 'number' || typeof g.lon !== 'number') throw new Error('geo');
+    if (g.city) { loc.textContent = String(g.city).replace(/市$/, '').replace(/省$/, '').toUpperCase(); geoDone = true; }
+    return showWeather(g.lat, g.lon);
+  }).catch(function () {
+    if (!geoDone && loc) loc.textContent = tzCity().toUpperCase();
+  }).then(function () {
+    /* 天气失败时也给一行文案，不留占位符 */
+    if (row && !row.classList.contains('on')) setWeather('宜听歌 · 音乐永不打烊', '', '🎵');
+  });
+})();
+</script>
+</body>
+</html>
