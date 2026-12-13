@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>桌面端与打包 — Milayer 开发文档</title>
+<meta name="description" content="Milayer 桌面端文档：Tauri 2 窗口与托盘、同进程 Rust 后端、Windows / Linux / Android 打包。">
+<meta name="theme-color" content="#050505">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://yinxue427.github.io/YinXue-Milayer-Site/docs-desktop.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="桌面端与打包 — Milayer 开发文档">
+<meta property="og:description" content="Milayer 桌面端文档：Tauri 2 窗口与托盘、同进程 Rust 后端、Windows / Linux / Android 打包。">
+<meta property="og:url" content="https://yinxue427.github.io/YinXue-Milayer-Site/docs-desktop.html">
+<meta property="og:image" content="https://yinxue427.github.io/YinXue-Milayer-Site/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body><nav class="nav"><div class="wrap nav-inner"><a class="brand" href="index.html" aria-label="返回官网">
+<svg viewBox="0 0 512 512" aria-hidden="true">
+<defs><linearGradient id="b" x1="0" y1="0" x2=".28" y2="1"><stop offset="0" stop-color="#33333e"/><stop offset="1" stop-color="#0a0a0e"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9c9d2"/></linearGradient></defs>
+<rect width="512" height="512" rx="116" fill="url(#b)"/>
+<rect x="88" y="206" width="62" height="100" rx="31" fill="url(#w)" opacity=".46"/>
+<rect x="225" y="116" width="62" height="280" rx="31" fill="url(#w)"/>
+<rect x="362" y="168" width="62" height="176" rx="31" fill="url(#w)" opacity=".78"/>
+</svg><b>Milayer</b><i>Docs</i></a>
+<div class="nav-links">
+<a class="keep" href="docs.html">文档首页</a>
+<a class="" href="docs-frontend.html">前端</a><a class="" href="docs-backend.html">后端</a><a class="" href="docs-desktop.html">桌面端</a>
+<a class="keep" href="index.html#download">下载</a>
+</div></div></nav>
+<div class="wrap reader">
+  <aside class="side">
+    <div class="partno">PART 03 / MILAYER DOCS</div>
+    <h2>桌面端与打包</h2>
+    <div class="sub">5 节 · Tauri 2 与三平台产物</div>
+    <nav class="toc" id="toc"><a href="#d01" data-t="d01"><i>01</i>桌面壳结构</a><a href="#d02" data-t="d02"><i>02</i>窗口、托盘与命令</a><a href="#d03" data-t="d03"><i>03</i>同进程后端</a><a href="#d04" data-t="d04"><i>04</i>打包与产物</a><a href="#d05" data-t="d05"><i>05</i>版本与协作</a></nav>
+    <div class="meta">最后更新：2026-12-13<br>对应版本 2.79.0（2.79-1211）</div>
+  </aside>
+  <main class="dmain">
+    <div class="readerbar"><span class="cnt" id="now">01</span><span>/ 05</span><div class="track"><div class="fill" id="pct"></div></div></div>
+    <section class="doc-sec" id="d01" data-title="桌面壳结构">
+<h2><span class="num">01</span>桌面壳结构</h2>
+<p class="chapo">ui/ 是前端副本，src-tauri/ 是壳，backend/ 是内置服务。</p>
+
+<p>桌面仓库不复制业务代码，只在 <span class="mono">ui/</span> 放一份前端副本，在 <span class="mono">src-tauri/</span> 放壳。改功能永远在主仓库改，改完同步过来再打包。</p>
+
+<h3>桌面仓库</h3>
+    <div class="code"><pre>YinXue-Milayer-Desktop/
+├─ ui/                     前端副本，由 sync-ui.sh 生成
+│  ├─ js1/desktop-tray.js
+│  ├─ js1/window-controls.js
+│  ├─ css/desktop.css
+│  ├─ tray-menu.html
+│  └─ ...                  主仓库的 js1 / css / index.html
+├─ src-tauri/
+│  ├─ src/main.rs          窗口、托盘、4 个 command
+│  ├─ src/backend.rs       启动 ncm-api-rs（:17890）
+│  ├─ tauri.conf.json      窗口与打包配置
+│  ├─ nsis/                安装器模板 / 头图 / 侧图 / hooks
+│  └─ icons/
+├─ backend/                ncm-api-rs（axum 0.8）
+│  └─ src/modules/         album artist comment discovery dj login
+│                          mv playlist record search simi song toplist user
+├─ scripts/
+│  ├─ build.ps1            一键装环境 + 构建
+│  └─ sync-ui.sh           前端同步 + 打补丁
+├─ ci/build.yml            Windows / Linux / Android 三平台
+└─ build-windows.bat</pre></div>
+    <p><span class="mono">ui/</span> 里只有四个文件是桌面专属的，其余都是主仓库副本；<span class="mono">backend/</span> 是完整的 ncm-api-rs 源码，按网易云模块拆分，桌面版通过 <span class="mono">Cargo.toml</span> 依赖它。</p>
+
+<h3>同步脚本做了什么</h3>
+<div class="code"><pre>scripts/sync-ui.sh /path/to/YinXue-Milayer
+
+# 内部大致是
+rsync -a --delete 前端目录/ ui/  \
+  --exclude js1/desktop-tray.js \
+  --exclude js1/window-controls.js \
+  --exclude css/desktop.css \
+  --exclude tray-menu.html
+# 然后打四个补丁：API_BASE 改成 127.0.0.1:17890、cookie 一律拼 query、
+# 注入 desktop-tray.js、挂上 desktop.css</pre></div>
+
+<p>四个 <span class="mono">--exclude</span> 是桌面专属文件，<span class="mono">rsync --delete</span> 不会把它们删掉。所以 <span class="mono">ui/</span> 永远是“主仓库 + 桌面补丁”的结果，不要直接在 <span class="mono">ui/</span> 里改业务代码，下一次同步会被覆盖。</p>
+
+<div class="note"><b>顺序：</b>主仓库改代码 → 跑 sync-ui.sh → <span class="mono">npm run build</span>。跳过第二步，安装包里还是旧前端。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="docs.html"><small>← 上一站</small><b>文档中心</b></a><a class="pg next" href="#d02"><small>下一节 →</small><b>窗口、托盘与命令</b></a></div>
+</section>
+<section class="doc-sec" id="d02" data-title="窗口、托盘与命令">
+<h2><span class="num">02</span>窗口、托盘与命令</h2>
+<p class="chapo">无边框窗口、276×356 菜单、四个 command 与两个事件。</p>
+<p>桌面端不是“把网页塞进浏览器”，它有三块自己的东西：窗口、托盘、进程内后端。</p>
+
+    <h3>窗口</h3>
+    <table class="tbl">
+      <tbody>
+        <tr><td>尺寸</td><td>1360 × 860，最小 1000 × 660，居中启动</td></tr>
+        <tr><td>装饰</td><td><span class="mono">decorations:false</span> + <span class="mono">transparent:true</span> + <span class="mono">shadow:true</span></td></tr>
+        <tr><td>圆角</td><td>整窗 22px，由前端 CSS 画；三颗窗口键也是前端自绘</td></tr>
+        <tr><td>关闭行为</td><td>点 × 只是 <span class="mono">hide()</span> 收进托盘；只有托盘菜单里的「退出」才真的退出（<span class="mono">QUITTING</span> 原子标记）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>托盘</h3>
+    <ul>
+      <li><strong>左键</strong>：主窗口显示 / 隐藏切换。</li>
+      <li><strong>右键</strong>：弹自绘菜单，不用系统原生菜单。菜单是一个独立 webview（<span class="mono">tray-menu.html</span>），启动时就建好并藏起来，右键只做“定位 + 显示”，没有冷启动白屏。</li>
+      <li>菜单尺寸 276 × 356，摆在光标左上方并夹在屏幕内；失焦自动收起。</li>
+      <li>菜单里的当前歌曲不反过来问页面：主窗口每次状态变化调 <span class="mono">sync_player_state</span> 推到 Rust 的 <span class="mono">PlayerCache</span>，菜单弹出时读缓存。</li>
+    </ul>
+
+    <h3>命令与事件</h3>
+    <table class="tbl">
+      <thead><tr><th>名字</th><th>方向</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td>tray_click</td><td>前端 → Rust</td><td>菜单项：show / fullscreen / settings / quit / toggle / prev / next / search / my</td></tr>
+        <tr><td>sync_player_state</td><td>前端 → Rust</td><td>推送 title / artist / cover / playing / position / duration</td></tr>
+        <tr><td>get_player_state</td><td>前端 → Rust</td><td>菜单弹出时读快照</td></tr>
+        <tr><td>set_window_fullscreen</td><td>前端 → Rust</td><td>进 / 出全屏</td></tr>
+        <tr><td>milayer://tray</td><td>Rust → 前端</td><td>把菜单动作发给主窗口播放器</td></tr>
+        <tr><td>tray-menu-show</td><td>Rust → 菜单</td><td>每次弹出让菜单重拉一次状态</td></tr>
+      </tbody>
+    </table>
+
+    <h3>三颗窗口键</h3>
+    <p><span class="mono">window-controls.js</span> 只在检测到 <span class="mono">window.__TAURI__</span> 时执行：最小化、最大化 / 还原（图标会换）、关闭。浏览器里整段跳过，Web 版不受影响。</p>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#d01"><small>← 上一节</small><b>桌面壳结构</b></a><a class="pg next" href="#d03"><small>下一节 →</small><b>同进程后端</b></a></div>
+</section>
+<section class="doc-sec" id="d03" data-title="同进程后端">
+<h2><span class="num">03</span>同进程后端</h2>
+<p class="chapo">先起 17890 再建窗口，以及和公网版的五点差异。</p>
+
+<p>桌面版的前端不访问公网后端，而是访问同进程里的 <span class="mono">127.0.0.1:17890</span>。这一步由同步脚本自动改写 <span class="mono">core.js</span> 的 <span class="mono">DEFAULT_API_BASE</span>，不需要手工改代码。</p>
+
+<h3>启动顺序</h3>
+<div class="code"><pre>fn main() {
+    let port = backend::spawn();          // ① 先绑端口、起后端线程
+    println!("[milayer] 内置 API 已启动: {port}");
+
+    tauri::Builder::default()             // ② 再建窗口
+        .setup(|app| { /* 托盘、菜单窗、主窗口 */ })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}</pre></div>
+
+<p><span class="mono">spawn()</span> 里用的是同步 <span class="mono">TcpListener::bind</span>，返回时端口已经能接连接，所以窗口创建后第一次请求不会扑空。失败会 panic 并把端口号打出来，常见原因是上一份 Milayer 没退干净。</p>
+
+<h3>和公网版的差异</h3>
+<table class="tbl">
+  <thead><tr><th>项</th><th>Web 版</th><th>桌面版</th></tr></thead>
+  <tbody>
+    <tr><td>API 地址</td><td>api.replow.org 或 wyy.4z.ink</td><td>http://127.0.0.1:17890</td></tr>
+    <tr><td>监听范围</td><td>公网，带 HTTPS</td><td>只绑 127.0.0.1，外网访问不到</td></tr>
+    <tr><td>CORS</td><td>按域名白名单</td><td>强制 *（页面是本地文件）</td></tr>
+    <tr><td>cookie</td><td>拼 query，受同源限制</td><td>同样拼 query，补丁统一处理</td></tr>
+    <tr><td>生命周期</td><td>随服务器</td><td>随主进程退出</td></tr>
+  </tbody>
+</table>
+
+<h3>调试</h3>
+<div class="code"><pre># 壳起来后，另开一个终端
+curl -s http://127.0.0.1:17890/health | jq .
+curl -s 'http://127.0.0.1:17890/search?keywords=海阔天空' | jq '.result.songs[0].name'
+
+# 端口被占用时
+lsof -i :17890        # macOS / Linux
+netstat -ano | findstr :17890   # Windows</pre></div>
+
+<div class="warn">不要把这个端口暴露到 0.0.0.0。它没有鉴权，任何人连上都能拿你的 cookie 发请求。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#d02"><small>← 上一节</small><b>窗口、托盘与命令</b></a><a class="pg next" href="#d04"><small>下一节 →</small><b>打包与产物</b></a></div>
+</section>
+<section class="doc-sec" id="d04" data-title="打包与产物">
+<h2><span class="num">04</span>打包与产物</h2>
+<p class="chapo">NSIS 安装器、便携版、Linux / Android 与 CI。</p>
+<p>桌面产物由 Tauri 2 的 bundle 负责，配置全在 <span class="mono">src-tauri/tauri.conf.json</span>。</p>
+
+    <h3>产物</h3>
+    <table class="tbl">
+      <thead><tr><th>文件</th><th>大小</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>Milayer_2.79.0_x64-setup.exe</td><td>2.4 MB</td><td>NSIS 安装版，装到当前用户，不需要管理员</td></tr>
+        <tr><td>Milayer-2.79.0-portable.exe</td><td>5.5 MB</td><td>免安装，双击直接跑</td></tr>
+        <tr><td>.deb / .AppImage</td><td>—</td><td>Linux，`npm run build` 出</td></tr>
+        <tr><td>app-universal-release.apk</td><td>—</td><td>Android 平板，aarch64 debug</td></tr>
+      </tbody>
+    </table>
+
+    <h3>安装器细节</h3>
+    <ul>
+      <li><span class="mono">installMode: currentUser</span>：装进用户目录，不弹 UAC。</li>
+      <li>内置简中 / 英文两套文案；头图 <span class="mono">nsis/header.bmp</span>、侧图 <span class="mono">nsis/sidebar.bmp</span>、模板 <span class="mono">nsis/installer.nsi</span>、钩子 <span class="mono">nsis/hooks.nsh</span>。</li>
+      <li>图标来自 <span class="mono">icons/</span>：32 / 128 / 512 与 <span class="mono">icon.ico</span>。</li>
+      <li>WebView2：安装版会自动处理运行时；Windows 11 已内置，较新的 Win10 也多数预装。<strong>Windows 7 不支持</strong>（Tauri 2 的下限）。</li>
+    </ul>
+
+    <h3>CI</h3>
+    <p><span class="mono">ci/build.yml</span> 三个 job：<strong>windows</strong>（NSIS）、<strong>linux</strong>（deb / AppImage）、<strong>android</strong>（apk）。触发条件是打 <span class="mono">v*</span> 标签或手动 <span class="mono">workflow_dispatch</span>，同分支并发构建会取消旧的。</p>
+
+    <div class="note"><b>发布清单：</b>改三处版本号（<span class="mono">core.js</span> 的 <span class="mono">APP_VERSION</span>、<span class="mono">package.json</span>、<span class="mono">tauri.conf.json</span>），产物传到 Release，再把官网与 README 的版本串改掉。</div>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#d03"><small>← 上一节</small><b>同进程后端</b></a><a class="pg next" href="#d05"><small>下一节 →</small><b>版本与协作</b></a></div>
+</section>
+<section class="doc-sec" id="d05" data-title="版本与协作">
+<h2><span class="num">05</span>版本与协作</h2>
+<p class="chapo">版本号散落在哪四处，改动流程与代码约定。</p>
+<h3>版本号散落在四处</h3>
+    <table class="tbl">
+      <tbody>
+        <tr><td>js1/core.js</td><td><span class="mono">APP_VERSION = '2.79-1211'</span>（带日期）</td></tr>
+        <tr><td>package.json</td><td><span class="mono">2.79.0</span></td></tr>
+        <tr><td>tauri.conf.json</td><td><span class="mono">2.79.0</span>，决定安装包文件名</td></tr>
+        <tr><td>官网 / README</td><td><span class="mono">v2.79.0</span> 与下载表格</td></tr>
+      </tbody>
+    </table>
+
+    <h3>改动流程</h3>
+    <div class="code"><pre>1. 主仓库改前端          js1/*.js  css/*.css  index.html
+2. 本地开 http.server 验证
+3. 桌面仓库跑 sync-ui.sh  覆盖 ui/ 并打补丁
+4. npm run build          出安装包 / 便携版
+5. 传 Release，改官网版本串与 README
+6. 打 tag v*，CI 也会再出一遍三平台产物</pre></div>
+
+    <h3>约定</h3>
+    <ul>
+      <li>不引框架、不引构建器；新能力优先写成独立 <span class="mono">js1/*.js</span>，在 <span class="mono">index.html</span> 里按依赖顺序插入。</li>
+      <li>桌面专属代码一律先判 <span class="mono">window.__TAURI__</span>，保证 Web 版不受影响。</li>
+      <li>新存储 key 统一走 <span class="mono">Store</span>，别直接碰 <span class="mono">localStorage</span>。</li>
+      <li>仓库目前没有附 License 文件；对外使用前先开 issue 问一下作者。</li>
+    </ul>
+
+    <div class="note"><b>文档维护：</b>这份页面和代码放在同一个站点目录，改完代码顺手改这里；版本号、模块表、接口表是最容易过期的地方。</div>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#d04"><small>← 上一节</small><b>打包与产物</b></a><a class="pg next" href="docs.html"><small>读完了</small><b>回到文档中心 →</b></a></div>
+</section>
+  </main>
+</div>
+<footer class="wrap"><div>Milayer · 开发文档 · 由 YinXue 维护</div>
+<div><a href="index.html">官网</a> · <a href="docs.html">文档中心</a> · <a href="https://github.com/YinXue427/YinXue-Milayer">主仓库</a> · <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop">桌面仓库</a></div></footer>
+<script src="docs-reader.js"></script>
+</body></html>

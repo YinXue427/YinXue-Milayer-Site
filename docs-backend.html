@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>后端 — Milayer 开发文档</title>
+<meta name="description" content="Milayer 后端文档：ncm-api-rs 的结构、路由、加密、Cookie 登录、新增接口与部署。">
+<meta name="theme-color" content="#050505">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://yinxue427.github.io/YinXue-Milayer-Site/docs-backend.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="后端 — Milayer 开发文档">
+<meta property="og:description" content="Milayer 后端文档：ncm-api-rs 的结构、路由、加密、Cookie 登录、新增接口与部署。">
+<meta property="og:url" content="https://yinxue427.github.io/YinXue-Milayer-Site/docs-backend.html">
+<meta property="og:image" content="https://yinxue427.github.io/YinXue-Milayer-Site/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body><nav class="nav"><div class="wrap nav-inner"><a class="brand" href="index.html" aria-label="返回官网">
+<svg viewBox="0 0 512 512" aria-hidden="true">
+<defs><linearGradient id="b" x1="0" y1="0" x2=".28" y2="1"><stop offset="0" stop-color="#33333e"/><stop offset="1" stop-color="#0a0a0e"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9c9d2"/></linearGradient></defs>
+<rect width="512" height="512" rx="116" fill="url(#b)"/>
+<rect x="88" y="206" width="62" height="100" rx="31" fill="url(#w)" opacity=".46"/>
+<rect x="225" y="116" width="62" height="280" rx="31" fill="url(#w)"/>
+<rect x="362" y="168" width="62" height="176" rx="31" fill="url(#w)" opacity=".78"/>
+</svg><b>Milayer</b><i>Docs</i></a>
+<div class="nav-links">
+<a class="keep" href="docs.html">文档首页</a>
+<a class="" href="docs-frontend.html">前端</a><a class="" href="docs-backend.html">后端</a><a class="" href="docs-desktop.html">桌面端</a>
+<a class="keep" href="index.html#download">下载</a>
+</div></div></nav>
+<div class="wrap reader">
+  <aside class="side">
+    <div class="partno">PART 02 / MILAYER DOCS</div>
+    <h2>后端</h2>
+    <div class="sub">9 节 · axum、加密与登录</div>
+    <nav class="toc" id="toc"><a href="#b01" data-t="b01"><i>01</i>后端是什么，为什么内置</a><a href="#b02" data-t="b02"><i>02</i>项目结构与依赖</a><a href="#b03" data-t="b03"><i>03</i>启动：端口、线程与 axum</a><a href="#b04" data-t="b04"><i>04</i>路由表与处理器</a><a href="#b05" data-t="b05"><i>05</i>参数、Cookie、响应与 CORS</a><a href="#b06" data-t="b06"><i>06</i>上游请求与加密</a><a href="#b07" data-t="b07"><i>07</i>登录：二维码与 Cookie 生命周期</a><a href="#b08" data-t="b08"><i>08</i>新增一个接口</a><a href="#b09" data-t="b09"><i>09</i>排错与部署</a></nav>
+    <div class="meta">最后更新：2026-12-13<br>对应版本 2.79.0（2.79-1211）</div>
+  </aside>
+  <main class="dmain">
+    <div class="readerbar"><span class="cnt" id="now">01</span><span>/ 09</span><div class="track"><div class="fill" id="pct"></div></div></div>
+    <section class="doc-sec" id="b01" data-title="后端是什么，为什么内置">
+<h2><span class="num">01</span>后端是什么，为什么内置</h2>
+<p class="chapo">它替前端做的五件事，以及一条请求的完整路径。</p>
+
+<p>前端不直接连 <span class="mono">music.163.com</span>，中间隔着一层 <span class="mono">ncm-api-rs</span>。它监听 HTTP，替前端把网易云那套加密、cookie 和错误码处理掉，前端只发明文 JSON。</p>
+
+<h3>它替前端做的五件事</h3>
+<table class="tbl">
+  <tbody>
+    <tr><td>加密代理</td><td>weapi 的 AES-CBC + RSA、eapi 的 AES-ECB 都在 Rust 里算，前端不碰密钥</td></tr>
+    <tr><td>会话透传</td><td>cookie 从 query / body / Cookie 头读入，上游返回的 Set-Cookie 原样带回浏览器</td></tr>
+    <tr><td>跨域</td><td>补 Access-Control-Allow-*，OPTIONS 直接返回 204</td></tr>
+    <tr><td>归一化</td><td>上游的 HTTP 状态、code:301、空响应，统一成一套 JSON</td></tr>
+    <tr><td>双形态出口</td><td>同一个 build_router()，既给桌面壳内嵌，也能挂到 serverless</td></tr>
+  </tbody>
+</table>
+
+<h3>一条请求怎么走</h3>
+<div class="code"><pre>js1/api.js
+   │  fetch(`${API_BASE}/song/url/v1?id=...&amp;level=exhigh`)
+   ▼
+ncm-api-rs  (axum, :3000 或 127.0.0.1:17890)
+   ├─ 合并 query + body，解析 cookie
+   ├─ Params::option(Crypto::Eapi) 决定加密方式
+   ├─ reqwest ──► interfacepc.music.163.com
+   ├─ 解密 / 读 Set-Cookie
+   └─ JSON + CORS 头 ──► 前端</pre></div>
+
+<div class="note"><b>边界：</b>后端不做业务裁剪，也不缓存歌单。它只负责把前端的参数变成网易云认的请求，所以换上游域名（api.replow.org / wyy.4z.ink）时，前端只改 <span class="mono">api_base</span> 一个键。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="docs.html"><small>← 上一站</small><b>文档中心</b></a><a class="pg next" href="#b02"><small>下一节 →</small><b>项目结构与依赖</b></a></div>
+</section>
+<section class="doc-sec" id="b02" data-title="项目结构与依赖">
+<h2><span class="num">02</span>项目结构与依赖</h2>
+<p class="chapo">ncm-api-rs 的目录、15 个业务模块与每个 crate 的用途。</p>
+
+<p>后端是一个独立的 Rust crate（<span class="mono">name = "ncm-api-rs"</span>，<span class="mono">edition 2021</span>），没有二进制入口，作为库被桌面壳和 serverless 适配层调用。所有网易云相关代码都在这个目录里。</p>
+
+<div class="code"><pre>backend/
+├─ Cargo.toml
+└─ src/
+   ├─ lib.rs          导出 config / error / modules / server / util
+   ├─ server.rs       路由分发、CORS、Cookie 回传、内置首页
+   ├─ config.rs       读环境变量（PORT / HOST / NCM_*）
+   ├─ error.rs        ApiError / ApiResult
+   ├─ modules/
+   │  ├─ mod.rs       Route 结构与 registry()
+   │  ├─ search.rs    搜索
+   │  ├─ song.rs      歌曲、歌词、播放地址
+   │  ├─ playlist.rs  歌单增删改查
+   │  ├─ login.rs     二维码、手机号、状态
+   │  ├─ user.rs      账号、喜欢列表
+   │  ├─ artist.rs album.rs mv.rs dj.rs toplist.rs comment.rs
+   │  ├─ discovery.rs record.rs simi.rs
+   └─ util/
+      ├─ request.rs   Crypto 枚举、Options、AppState::request
+      ├─ crypto.rs    weapi / eapi / linuxapi / xeapi
+      ├─ cookie.rs    cookie 解析、默认字段、匿名 token
+      ├─ params.rs    Params：参数读取与类型转换
+      └─ xeapi.rs     x25519 握手与密钥缓存</pre></div>
+
+<h3>依赖都在干什么</h3>
+<table class="tbl">
+  <thead><tr><th>crate</th><th>用途</th></tr></thead>
+  <tbody>
+    <tr><td>axum 0.8</td><td>HTTP 路由、提取器、响应</td></tr>
+    <tr><td>tokio 1</td><td>多线程运行时，桌面壳里单独起一个</td></tr>
+    <tr><td>reqwest 0.12</td><td>rustls 发上游请求，支持 gzip / br / deflate</td></tr>
+    <tr><td>serde / serde_json</td><td>请求体与响应，保留字段顺序</td></tr>
+    <tr><td>aes / md-5 / base64 / rsa</td><td>weapi、eapi 的加解密</td></tr>
+    <tr><td>aes-gcm / x25519-dalek</td><td>xeapi 的握手与响应解密</td></tr>
+    <tr><td>qrcode</td><td>登录二维码转 base64 data URL</td></tr>
+  </tbody>
+</table>
+
+<p>没有数据库、没有 Redis、没有配置文件；所有状态都在进程内，重启即清空。轻的好处是双击就能跑，代价是不能多实例共享登录态。</p>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#b01"><small>← 上一节</small><b>后端是什么，为什么内置</b></a><a class="pg next" href="#b03"><small>下一节 →</small><b>启动：端口、线程与 axum</b></a></div>
+</section>
+<section class="doc-sec" id="b03" data-title="启动：端口、线程与 axum">
+<h2><span class="num">03</span>启动：端口、线程与 axum</h2>
+<p class="chapo">为什么先同步 bind 再交给 tokio，以及独立运行的写法。</p>
+
+<p>桌面版里，后端不是侧车进程，而是主进程里的一个线程。关键是<strong>先同步绑定端口，再交给 tokio</strong>：窗口创建时服务已经能接请求，不会出现界面出来了、接口还在启动的空窗。</p>
+
+<div class="code"><pre>// src-tauri/src/backend.rs
+pub const PORT: u16 = 17890;
+
+pub fn spawn() -&gt; u16 {
+    let listener = TcpListener::bind(("127.0.0.1", PORT))
+        .unwrap_or_else(|e| panic!("端口 {PORT} 绑定失败：{e}"));
+    listener.set_nonblocking(true).expect("set_nonblocking");
+
+    std::thread::Builder::new()
+        .name("ncm-api".into())
+        .spawn(move || {
+            let rt = tokio::runtime::Builder::new_multi_thread()
+                .enable_all().build().expect("tokio runtime");
+            rt.block_on(async move {
+                let mut config = ncm_api_rs::config::Config::from_env();
+                config.host = "127.0.0.1".into();
+                config.port = PORT;
+                if config.cors_allow_origin.is_none() {
+                    config.cors_allow_origin = Some(vec!["*".into()]);
+                }
+                let state = ncm_api_rs::util::request::AppState::new(config);
+                let app = ncm_api_rs::server::build_router(state);
+                let listener = tokio::net::TcpListener::from_std(listener).expect("adopt");
+                axum::serve(listener, app).await.ok();
+            });
+        })
+        .expect("spawn backend thread");
+    PORT
+}</pre></div>
+
+<h3>为什么先 bind 再起线程</h3>
+<ul>
+  <li><strong>顺序确定</strong>：<span class="mono">TcpListener::bind</span> 是同步的，返回时端口已经听上了；后面只是把 fd 交给 tokio。</li>
+  <li><strong>失败可见</strong>：端口被上一个没退干净的实例占用时，启动直接 panic 并打印端口号，比界面出来再报“接口不可用”好排查。</li>
+  <li><strong>没有 await 依赖</strong>：<span class="mono">setup</span> 阶段不需要 <span class="mono">block_on</span>，窗口创建不会被网络绑定拖住。</li>
+</ul>
+
+<h3>想单独跑后端</h3>
+<p>仓库里没有 main.rs，它默认被壳调用。如果要把 crate 当独立服务调试，加一个 bin 即可（下面是示例，不在仓库中）：</p>
+<div class="code"><pre>// src/main.rs（示例，自建）
+#[tokio::main]
+async fn main() {
+    let mut config = ncm_api_rs::config::Config::from_env();
+    config.port = std::env::var("PORT").ok()
+        .and_then(|v| v.parse().ok()).unwrap_or(3000);
+    let state = ncm_api_rs::util::request::AppState::new(config);
+    let app = ncm_api_rs::server::build_router(state);
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}</pre></div>
+
+<div class="warn">端口固定为 <span class="mono">17890</span>，和前端 <span class="mono">core.js</span> 的 <span class="mono">DEFAULT_API_BASE</span> 一一对应。要改端口，两边必须同时改；桌面版多开也会抢这个端口，第二份会直接 panic。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#b02"><small>← 上一节</small><b>项目结构与依赖</b></a><a class="pg next" href="#b04"><small>下一节 →</small><b>路由表与处理器</b></a></div>
+</section>
+<section class="doc-sec" id="b04" data-title="路由表与处理器">
+<h2><span class="num">04</span>路由表与处理器</h2>
+<p class="chapo">一张 HashMap 管一百多个接口，Route 与 registry() 怎么配合。</p>
+
+<p>这个后端<strong>没有给每个接口写一条 axum 路由</strong>。axum 只注册了首页、健康检查和 fallback，真正的接口在 fallback 里查一张 HashMap 表。原因是接口有一百多个、路径还在增加，逐个注册会让 server.rs 变成另一份接口清单。</p>
+
+<h3>路由表长什么样</h3>
+<div class="code"><pre>// modules/mod.rs
+pub struct Route {
+    pub path: &amp;'static str,
+    pub desc: &amp;'static str,
+    pub handler: fn(Ctx, Params) -&gt; Fut,
+}
+
+impl Route {
+    pub const fn new(path: &amp;'static str, desc: &amp;'static str,
+                     handler: fn(Ctx, Params) -&gt; Fut) -&gt; Self {
+        Self { path, desc, handler }
+    }
+}
+
+pub fn registry() -&gt; Vec&lt;Route&gt; {
+    let mut routes = Vec::new();
+    routes.extend(search::routes());
+    routes.extend(song::routes());
+    routes.extend(playlist::routes());
+    // ... album / artist / mv / dj / toplist / comment / user / login ...
+    routes.sort_by(|a, b| a.path.cmp(b.path));
+    routes.dedup_by(|a, b| a.path == b.path);
+    routes
+}</pre></div>
+
+<p>每个模块自己声明路由。比如 playlist 模块末尾：</p>
+<div class="code"><pre>pub fn routes() -&gt; Vec&lt;Route&gt; {
+    vec![
+        Route::new("/playlist/detail", "歌单详情", playlist_detail),
+        Route::new("/playlist/track/all", "歌单所有歌曲", playlist_track_all),
+        Route::new("/playlist/subscribe", "收藏歌单（t=1 收藏）", playlist_subscribe),
+    ]
+}</pre></div>
+
+<h3>分发与内置路由</h3>
+<table class="tbl">
+  <thead><tr><th>路径</th><th>行为</th></tr></thead>
+  <tbody>
+    <tr><td>/</td><td>内置一页 HTML，列出所有接口和说明，方便浏览器直接翻</td></tr>
+    <tr><td>/docs</td><td>同一页文档</td></tr>
+    <tr><td>/health、/__ping</td><td>返回 pid、是否 serverless、region，用来确认服务活着</td></tr>
+      <tr><td>其它路径</td><td>fallback：OPTIONS 先返回 204，其余查表；查不到返回 404 JSON</td></tr>
+  </tbody>
+</table>
+
+<div class="note"><b>好处与代价：</b>新增接口只动模块文件，不用碰 server.rs；代价是 404、CORS、方法判断都要在 fallback 里自己写，不能靠 axum 的 method router。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#b03"><small>← 上一节</small><b>启动：端口、线程与 axum</b></a><a class="pg next" href="#b05"><small>下一节 →</small><b>参数、Cookie、响应与 CORS</b></a></div>
+</section>
+<section class="doc-sec" id="b05" data-title="参数、Cookie、响应与 CORS">
+<h2><span class="num">05</span>参数、Cookie、响应与 CORS</h2>
+<p class="chapo">参数从哪来、cookie 谁优先、错误怎么归一化。</p>
+
+<h3>参数合并：query + body</h3>
+<p>分发时先把 query 解析成 map，再把 body（JSON 或 form）合并进来，<strong>body 覆盖同名 query</strong>。所以同一个接口用 GET 带参数、POST 发 JSON 都能通。</p>
+<div class="code"><pre>// 读取参数：Params 把类型转换都封装好了
+let s = p.string("keywords");           // 空字符串兜底
+let t = p.i64_or("type", 1);            // 数字 + 默认值
+let id = p.req("id")?;                  // 必填，缺失返回 400
+let like = p.bool_or("like", true);     // "true"/"1"/true 都认
+let crypto = p.option(Crypto::Weapi);   // 生成 Options，并读取前端覆盖项</pre></div>
+
+<h3>Cookie 的优先级</h3>
+<table class="tbl">
+  <tbody>
+    <tr><td>body / query 的 cookie</td><td>最高。桌面版一律用这种：<span class="mono">cookie=MUSIC_U=...</span></td></tr>
+    <tr><td>请求头 Cookie</td><td>浏览器同源请求会自动带</td></tr>
+    <tr><td>NETEASE_COOKIE 环境变量</td><td>兜底，适合只跑后端、不想每次传 cookie</td></tr>
+  </tbody>
+</table>
+<p><span class="mono">noCookie=true</span> 可以让响应不回写 Set-Cookie，避免前端把匿名 cookie 覆盖掉登录态。</p>
+
+<h3>响应结构</h3>
+<div class="code"><pre>pub struct ApiResponse {
+    pub status: u16,      // HTTP 状态
+    pub body: Value,      // 上游 JSON，字段原样保留
+    pub cookies: Vec&lt;String&gt;, // 需要回写的 Set-Cookie
+}
+
+// 出错时
+pub struct ApiError { status: u16, body: Value, cookies: Vec&lt;String&gt; }</pre></div>
+<p>分发层做三件收尾：<span class="mono">code:301</span> 补一句“需要登录”；body 为 null 时补 <span class="mono">{code, data:null}</span>；状态码非法时退回 200。</p>
+
+<h3>CORS 与预检</h3>
+<div class="code"><pre>Access-Control-Allow-Credentials: true
+Access-Control-Allow-Headers: X-Requested-With,Content-Type
+Access-Control-Allow-Methods: PUT,POST,GET,DELETE,OPTIONS
+Access-Control-Allow-Origin: &lt;回显 Origin 或 *&gt;</pre></div>
+<p>配置了 <span class="mono">CORS_ALLOW_ORIGIN</span> 白名单就只回显名单内的 Origin，并加 <span class="mono">Vary: Origin</span>；没配则回显请求 Origin，缺 Origin 时用 <span class="mono">*</span>。桌面版强制 <span class="mono">*</span>，因为页面是本地文件。</p>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#b04"><small>← 上一节</small><b>路由表与处理器</b></a><a class="pg next" href="#b06"><small>下一节 →</small><b>上游请求与加密</b></a></div>
+</section>
+<section class="doc-sec" id="b06" data-title="上游请求与加密">
+<h2><span class="num">06</span>上游请求与加密</h2>
+<p class="chapo">weapi / eapi / linuxapi / xeapi 各自的算法与落点。</p>
+
+<p>所有上游请求都从 <span class="mono">AppState::request(uri, data, options)</span> 出去。它负责选加密方式、拼 cookie、发请求、解密响应，业务模块只管“传什么参数”。</p>
+
+<h3>五种加密模式</h3>
+<table class="tbl">
+  <thead><tr><th>模式</th><th>算法</th><th>落点</th></tr></thead>
+  <tbody>
+    <tr><td>Weapi</td><td>AES-CBC 两次 + RSA</td><td>/weapi/&lt;path&gt;，多数网页接口</td></tr>
+    <tr><td>Eapi</td><td>AES-ECB + MD5 摘要</td><td>/eapi/&lt;path&gt;，客户端接口，需要 header</td></tr>
+    <tr><td>LinuxApi</td><td>AES-ECB 包一层 eparams</td><td>/api/linux/forward</td></tr>
+    <tr><td>Api</td><td>不加密，表单直发</td><td>interface.music.163.com</td></tr>
+    <tr><td>Xeapi</td><td>x25519 握手 + AES-GCM</td><td>interface3，少数新接口</td></tr>
+  </tbody>
+</table>
+<p>上游还有一套 neapi（zstd + chacha20），仓库没有移植，<span class="mono">Crypto::parse("neapi")</span> 会回落到 eapi，避免直接报错。</p>
+
+<h3>业务模块怎么调</h3>
+<div class="code"><pre>// modules/search.rs
+pub fn cloudsearch(st: Ctx, p: Params) -&gt; Fut {
+    Box::pin(async move {
+        let data = json!({
+            "s": p.string("keywords"),
+            "type": p.i64_or("type", 1),
+            "limit": p.i64_or("limit", 30),
+            "offset": p.i64_or("offset", 0),
+            "total": true,
+        });
+        st.request("/api/cloudsearch/pc", data, p.option(Crypto::Eapi)).await
+    })
+}</pre></div>
+<p>注意 <span class="mono">p.option(Crypto::Eapi)</span>：默认 eapi，但前端可以用 <span class="mono">crypto=weapi</span> 覆盖，方便某个接口在 eapi 被风控时切换。</p>
+
+<h3>请求层处理的细节</h3>
+<ul>
+  <li><strong>cookie 补默认值</strong>：<span class="mono">with_defaults()</span> 会补 <span class="mono">os / appver / deviceId / _ntes_nuid / WNMCID</span> 等，登录 cookie 只带 MUSIC_U 也能用。</li>
+  <li><strong>请求头</strong>：按加密方式切 UA（网页 Chrome、iPhone 客户端、Linux），weapi 带 Referer，eapi 把 cookie 序列化进 header。</li>
+  <li><strong>e_r</strong>：请求体里塞 <span class="mono">e_r=true</span> 时要求上游加密响应，返回后按 Hex 解密；默认关闭。</li>
+  <li><strong>超时</strong>：连接 5 秒，整体默认 30 秒（<span class="mono">NCM_TIMEOUT</span>）；serverless 下压到 8 秒。</li>
+  <li><strong>DNS</strong>：容器里常只返回 IPv6，导致连接失败；非 lambda 环境挂了一个优先 IPv4 的解析器。</li>
+</ul>
+
+<div class="warn">不要把 cookie、<span class="mono">MUSIC_U</span> 或 <span class="mono">__csrf</span> 打进日志。后端出错时只打印路径和状态码，参数一律不落盘。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#b05"><small>← 上一节</small><b>参数、Cookie、响应与 CORS</b></a><a class="pg next" href="#b07"><small>下一节 →</small><b>登录：二维码与 Cookie 生命周期</b></a></div>
+</section>
+<section class="doc-sec" id="b07" data-title="登录：二维码与 Cookie 生命周期">
+<h2><span class="num">07</span>登录：二维码与 Cookie 生命周期</h2>
+<p class="chapo">三步扫码、Set-Cookie 回传、301 之后怎么处理。</p>
+
+<p>登录全部走网易云的二维码流程，后端只做三件事：换 unikey、生成本地二维码图、轮询状态并把 Set-Cookie 回写给前端。</p>
+
+<h3>三步链路</h3>
+<table class="tbl">
+  <thead><tr><th>接口</th><th>作用</th><th>关键返回</th></tr></thead>
+  <tbody>
+    <tr><td>/login/qr/key</td><td>拿一个一次性 key（type=3 表示二维码登录）</td><td>{ data: { unikey } }</td></tr>
+    <tr><td>/login/qr/create?key=...&amp;qrimg=true</td><td>拼出 music.163.com 登录 URL，可选生成 base64 图片</td><td>{ qrurl, qrimg }</td></tr>
+    <tr><td>/login/qr/check?key=...</td><td>轮询扫码状态，成功时 Set-Cookie 带 MUSIC_U</td><td>800 过期 / 801 等待 / 802 确认中 / 803 成功</td></tr>
+  </tbody>
+</table>
+
+<div class="code"><pre>pub fn login_qr_check(st: Ctx, p: Params) -&gt; Fut {
+    Box::pin(async move {
+        let data = json!({ "key": p.req("key")?, "type": 3 });
+        match st.request("/api/login/qrcode/client/login", data, p.option(Crypto::Eapi)).await {
+            Ok(res) =&gt; {
+                let mut body = res.body;
+                // 把上游 Set-Cookie 也塞进 JSON，前端好存
+                if let Some(obj) = body.as_object_mut() {
+                    obj.insert("cookie".into(), json!(res.cookies.join(";")));
+                }
+                Ok(ApiResponse { status: 200, body, cookies: res.cookies })
+            }
+            Err(_) =&gt; Ok(ApiResponse::ok(json!({}))),
+        }
+    })
+}</pre></div>
+
+<p>轮询接口故意吞掉上游错误：二维码过期、网络抖动都返回空对象，前端继续下一轮，不会整页报错。</p>
+
+<h3>Cookie 到前端之后</h3>
+<ul>
+  <li><strong>存</strong>：<span class="mono">js1</span> 把 cookie 写进 <span class="mono">localStorage.netease_cookie</span>，同时保留 <span class="mono">MUSIC_U</span> 与 <span class="mono">__csrf</span>。</li>
+  <li><strong>带</strong>：Web 版每次请求拼 <span class="mono">cookie=...</span> 到 query；桌面版由 <span class="mono">sync-ui.sh</span> 改成一律拼 query，避开跨域不能带 Cookie 头的限制。</li>
+  <li><strong>验</strong>：<span class="mono">/login/status</span> 请求 <span class="mono">/api/w/nuser/account/get</span>，200 时包一层 <span class="mono">data</span>；返回 301 就由前端清 cookie 重新扫码。</li>
+  <li><strong>续</strong>：<span class="mono">/login/refresh</span> 调 <span class="mono">/api/login/token/refresh</span>，成功时把新 cookie 字符串放进 <span class="mono">body.cookie</span>。</li>
+</ul>
+
+<div class="note"><b>游客态：</b>没有 MUSIC_U 时，<span class="mono">cookie.rs</span> 会补匿名 token 和设备字段，保证公开接口（榜单、搜索、歌曲地址）仍可用；这也是为什么没登录也能听歌。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#b06"><small>← 上一节</small><b>上游请求与加密</b></a><a class="pg next" href="#b08"><small>下一节 →</small><b>新增一个接口</b></a></div>
+</section>
+<section class="doc-sec" id="b08" data-title="新增一个接口">
+<h2><span class="num">08</span>新增一个接口</h2>
+<p class="chapo">从建模块到 curl 验证，五步，不动 server.rs。</p>
+
+<p>假设要给“喜欢这首歌”加一个接口。整个过程五步，不改 server.rs。</p>
+
+<h3>1. 新建模块文件</h3>
+<div class="code"><pre>// modules/song_like.rs
+use super::{Ctx, Fut, Route};
+use crate::util::request::Crypto;
+use crate::util::Params;
+use serde_json::json;
+
+pub fn song_like(st: Ctx, p: Params) -&gt; Fut {
+    Box::pin(async move {
+        let data = json!({
+            "trackId": p.req("id")?,          // 缺 id 直接 400
+            "like": p.bool_or("like", true),  // true 喜欢，false 取消
+        });
+        st.request("/api/radio/like", data, p.option(Crypto::Weapi)).await
+    })
+}
+
+pub fn routes() -&gt; Vec&lt;Route&gt; {
+    vec![Route::new("/song/like", "喜欢 / 取消喜欢", song_like)]
+}</pre></div>
+
+<h3>2. 注册到路由表</h3>
+<div class="code"><pre>// modules/mod.rs
+pub mod song_like;                    // ① 声明模块
+// ...
+routes.extend(song_like::routes());   // ② 汇总进 registry()</pre></div>
+
+<h3>3. 选对加密方式</h3>
+<p>不确定上游用 weapi 还是 eapi 时，先在网页版抓一次请求：路径以 <span class="mono">/weapi/</span> 开头就用 <span class="mono">Crypto::Weapi</span>；以 <span class="mono">/eapi/</span> 开头用 <span class="mono">Crypto::Eapi</span>，并把参数名、类型对齐。选错通常表现为 <span class="mono">code:400</span> 或空 data。</p>
+
+<h3>4. 本地验证</h3>
+<div class="code"><pre># 编译
+cargo check
+
+# 起服务后（桌面版默认 17890）
+curl -s -X POST 'http://127.0.0.1:17890/song/like?id=186016&amp;like=true' \
+  -H 'Content-Type: application/json' \
+  -d '{"cookie":"MUSIC_U=xxxxx; __csrf=yyyyy"}' | jq .</pre></div>
+
+<h3>5. 接前端</h3>
+<p>在 <span class="mono">js1/api.js</span> 里加一个方法，路径与后端 <span class="mono">Route.path</span> 完全一致；需要登录的接口把 <span class="mono">netease_cookie</span> 拼进参数。<strong>路径是两边唯一的契约</strong>，改名要同时改。</p>
+
+<div class="warn">前端不要自己算加密参数。任何“在 JS 里做 weapi”的写法都会把密钥暴露在源码里，也没必要——后端已经做了。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#b07"><small>← 上一节</small><b>登录：二维码与 Cookie 生命周期</b></a><a class="pg next" href="#b09"><small>下一节 →</small><b>排错与部署</b></a></div>
+</section>
+<section class="doc-sec" id="b09" data-title="排错与部署">
+<h2><span class="num">09</span>排错与部署</h2>
+<p class="chapo">四层定位法、环境变量表、三种部署形态。</p>
+
+<h3>先看现象，再定位层</h3>
+<p>后端问题通常落在四层：端口/进程、参数、加密、上游风控。按顺序排，比盲改代码快。</p>
+
+<table class="tbl">
+      <thead><tr><th>现象</th><th>原因 / 处理</th></tr></thead>
+      <tbody>
+        <tr><td>启动直接 panic：端口绑定失败</td><td>17890 被别的实例占了。先关掉残留的 Milayer 进程；或换端口并同步改 <span class="mono">core.js</span></td></tr>
+        <tr><td>接口 401 / 403</td><td>新版 API 缺 <span class="mono">X-API-Token</span> 或 <span class="mono">X-Registered-Origin</span> 未登记；也可能是 <span class="mono">api_kind</span> 判断错</td></tr>
+        <tr><td>请求被 CORS 预检拦</td><td>旧版接口被加上了鉴权头。把 <span class="mono">api_kind</span> 设为 <span class="mono">legacy</span></td></tr>
+        <tr><td>登录后还是未登录</td><td>cookie 没拼上。检查 <span class="mono">netease_cookie</span>；桌面版应一律拼 query</td></tr>
+        <tr><td>歌词空白 / 只有行级</td><td>TTML 源没拉到，已回退 LRC；换一首或确认 <span class="mono">amll-ttml-db</span> 可访问</td></tr>
+        <tr><td>改了代码没生效</td><td>浏览器缓存。Ctrl+F5；桌面版是打包进去的，必须重 build</td></tr>
+        <tr><td>安装时 SmartScreen 拦截</td><td>没有签名。选「更多信息 → 仍要运行」；便携版同理</td></tr>
+        <tr><td>托盘右键没反应</td><td>菜单 webview 没建起来。看启动日志；确认 <span class="mono">tray-menu.html</span> 在 <span class="mono">ui/</span> 里</td></tr>
+        <tr><td>接口 429</td><td>公共后端限流。换自己的后端地址，或隔一会儿再试</td></tr>
+        <tr><td>随机背景不显示</td><td><span class="mono">bg_mode=random</span> 依赖第三方 <span class="mono">api.yppp.net</span>，被墙就换 <span class="mono">cover</span> 或 <span class="mono">fluid</span></td></tr>
+      </tbody>
+    </table>
+
+<h3>环境变量</h3>
+<table class="tbl">
+  <thead><tr><th>变量</th><th>默认</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>PORT / HOST</td><td>3000 / 0.0.0.0</td><td>桌面壳会覆盖成 17890 / 127.0.0.1</td></tr>
+    <tr><td>CORS_ALLOW_ORIGIN</td><td>回显 Origin</td><td>逗号分隔白名单；<span class="mono">*</span> 表示全放</td></tr>
+    <tr><td>NETEASE_COOKIE</td><td>空</td><td>服务端兜底 cookie，适合只跑后端</td></tr>
+    <tr><td>NCM_DOMAIN</td><td>music.163.com</td><td>网页域，weapi 的 Referer</td></tr>
+    <tr><td>NCM_API_DOMAIN</td><td>interface.music.163.com</td><td>明文 api 模式</td></tr>
+    <tr><td>NCM_EAPI_DOMAIN</td><td>interfacepc.music.163.com</td><td>eapi 落点</td></tr>
+    <tr><td>NCM_XEAPI_DOMAIN</td><td>interface3.music.163.com</td><td>xeapi 落点</td></tr>
+    <tr><td>NCM_TIMEOUT</td><td>30</td><td>上游总超时秒数</td></tr>
+    <tr><td>NCM_ENCRYPT_RESPONSE</td><td>false</td><td>强制要求加密响应（e_r）</td></tr>
+  </tbody>
+</table>
+
+<h3>三种部署形态</h3>
+<ul>
+  <li><strong>桌面内嵌</strong>：随 Tauri 进程启动，只监听 127.0.0.1，公网访问不到，最省心。</li>
+  <li><strong>Serverless</strong>：把 <span class="mono">build_router()</span> 挂到平台入口，注意超时压到 8 秒、不要启用自定义 DNS 解析器。</li>
+  <li><strong>自建</strong>：<span class="mono">0.0.0.0:3000</span> 起服务，前面放 nginx，加 HTTPS 与限流。</li>
+</ul>
+
+<div class="code"><pre># nginx 反代示例
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_read_timeout 35s;
+}
+
+# 建议再加一层限流，别让公开后端被刷
+limit_req zone=api burst=20 nodelay;</pre></div>
+
+<div class="warn">公网部署不要把 <span class="mono">NETEASE_COOKIE</span> 配成某个人的登录态——所有访问者会共用同一个账号。CORS 也不要长期放开 <span class="mono">*</span>，至少限制到自己的站点域名。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#b08"><small>← 上一节</small><b>新增一个接口</b></a><a class="pg next part" href="docs-desktop.html#d01"><small>下一部分 · 桌面端</small><b>继续阅读 →</b></a></div>
+</section>
+  </main>
+</div>
+<footer class="wrap"><div>Milayer · 开发文档 · 由 YinXue 维护</div>
+<div><a href="index.html">官网</a> · <a href="docs.html">文档中心</a> · <a href="https://github.com/YinXue427/YinXue-Milayer">主仓库</a> · <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop">桌面仓库</a></div></footer>
+<script src="docs-reader.js"></script>
+</body></html>

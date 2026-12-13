@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>前端 — Milayer 开发文档</title>
+<meta name="description" content="Milayer 前端文档：40 个原生 JS 模块、接口层、歌词引擎、队列、随心听、遥控器与设计系统。">
+<meta name="theme-color" content="#050505">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://yinxue427.github.io/YinXue-Milayer-Site/docs-frontend.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="前端 — Milayer 开发文档">
+<meta property="og:description" content="Milayer 前端文档：40 个原生 JS 模块、接口层、歌词引擎、队列、随心听、遥控器与设计系统。">
+<meta property="og:url" content="https://yinxue427.github.io/YinXue-Milayer-Site/docs-frontend.html">
+<meta property="og:image" content="https://yinxue427.github.io/YinXue-Milayer-Site/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body><nav class="nav"><div class="wrap nav-inner"><a class="brand" href="index.html" aria-label="返回官网">
+<svg viewBox="0 0 512 512" aria-hidden="true">
+<defs><linearGradient id="b" x1="0" y1="0" x2=".28" y2="1"><stop offset="0" stop-color="#33333e"/><stop offset="1" stop-color="#0a0a0e"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9c9d2"/></linearGradient></defs>
+<rect width="512" height="512" rx="116" fill="url(#b)"/>
+<rect x="88" y="206" width="62" height="100" rx="31" fill="url(#w)" opacity=".46"/>
+<rect x="225" y="116" width="62" height="280" rx="31" fill="url(#w)"/>
+<rect x="362" y="168" width="62" height="176" rx="31" fill="url(#w)" opacity=".78"/>
+</svg><b>Milayer</b><i>Docs</i></a>
+<div class="nav-links">
+<a class="keep" href="docs.html">文档首页</a>
+<a class="" href="docs-frontend.html">前端</a><a class="" href="docs-backend.html">后端</a><a class="" href="docs-desktop.html">桌面端</a>
+<a class="keep" href="index.html#download">下载</a>
+</div></div></nav>
+<div class="wrap reader">
+  <aside class="side">
+    <div class="partno">PART 01 / MILAYER DOCS</div>
+    <h2>前端</h2>
+    <div class="sub">13 节 · 从入口文件到动效</div>
+    <nav class="toc" id="toc"><a href="#f01" data-t="f01"><i>01</i>概览与能力清单</a><a href="#f02" data-t="f02"><i>02</i>架构总图</a><a href="#f03" data-t="f03"><i>03</i>快速开始</a><a href="#f04" data-t="f04"><i>04</i>目录结构</a><a href="#f05" data-t="f05"><i>05</i>前端模块地图</a><a href="#f06" data-t="f06"><i>06</i>接口层</a><a href="#f07" data-t="f07"><i>07</i>歌词引擎</a><a href="#f08" data-t="f08"><i>08</i>播放与队列</a><a href="#f09" data-t="f09"><i>09</i>随心听</a><a href="#f10" data-t="f10"><i>10</i>本地存储</a><a href="#f11" data-t="f11"><i>11</i>遥控器模式</a><a href="#f12" data-t="f12"><i>12</i>设计系统与动效</a><a href="#f13" data-t="f13"><i>13</i>扩展机制</a></nav>
+    <div class="meta">最后更新：2026-12-13<br>对应版本 2.79.0（2.79-1211）</div>
+  </aside>
+  <main class="dmain">
+    <div class="readerbar"><span class="cnt" id="now">01</span><span>/ 13</span><div class="track"><div class="fill" id="pct"></div></div></div>
+    <section class="doc-sec" id="f01" data-title="概览与能力清单">
+<h2><span class="num">01</span>概览与能力清单</h2>
+<p class="chapo">从它是什么、能做什么开始，给出一张功能与模块的对照表。</p>
+<p>Milayer 是一个双音源播放器：在线放网易云，本地放拖进来的文件。它没有用任何框架，也没有构建步骤——<span class="mono">index.html</span> 直接引 <span class="mono">js1/</span> 下的普通脚本，改一行刷新就生效。</p>
+    <p>同一份前端被塞进三种运行环境：<strong>Web</strong>（静态托管，接口走公网）、<strong>Desktop</strong>（Tauri 2，进程内起 Rust 后端）、<strong>Android 平板</strong>（Tauri 的 WebView，打包成 apk）。三种环境只在“接口地址”和少量桌面专属脚本上分叉。</p>
+
+    <h3>能力清单</h3>
+    <table class="tbl">
+      <tbody>
+        <tr class="grp"><td colspan="3">播放</td></tr>
+        <tr><td>双音源</td><td>在线网易云 + 本地文件进同一队列</td><td>player.js / import-local.js</td></tr>
+        <tr><td>播放模式</td><td>列表循环 / 单曲循环 / 随机；替换队列或插播下一首</td><td>play-controls.js</td></tr>
+        <tr><td>交叉淡化</td><td>尾端 N 秒双 audio 叠加，总响度恒定</td><td>fade.js</td></tr>
+        <tr><td>波浪进度条</td><td>已播段正弦波，暂停时振幅收平</td><td>wave-progress.js</td></tr>
+        <tr><td>系统媒体控制</td><td>MediaSession 元数据与上一首 / 下一首</td><td>media-session.js</td></tr>
+        <tr class="grp"><td colspan="3">歌词</td></tr>
+        <tr><td>双引擎</td><td>AMLL（Apple Music 风）/ 经典 yxm，参数完全隔离</td><td>lyrics-engine.js / lyric-options.js</td></tr>
+        <tr><td>三种格式</td><td>TTML（优先）、YRC 逐字、LRC 行级，带翻译与罗马音</td><td>lyrics-parser.js</td></tr>
+        <tr><td>增量高亮</td><td>只更新当前行与字符，远处行才加模糊</td><td>lyrics-sync.js</td></tr>
+        <tr class="grp"><td colspan="3">内容与发现</td></tr>
+        <tr><td>随心听</td><td>7 个起点歌单，缓存 24 小时，换一换纯本地随机</td><td>radio.js</td></tr>
+        <tr><td>榜单 / 推荐</td><td>官方四榜、每日推荐、私人雷达</td><td>home.js / account.js</td></tr>
+        <tr><td>搜索与联想</td><td>单曲 / 歌单 / 专辑 / 歌手 / MV 五类</td><td>search.js</td></tr>
+        <tr><td>歌曲详情</td><td>专辑介绍、发行公司、作词作曲编曲制作人</td><td>song-info.js</td></tr>
+        <tr><td>MV</td><td>视频弹层播放</td><td>mv-player.js</td></tr>
+        <tr class="grp"><td colspan="3">外观与交互</td></tr>
+        <tr><td>双展示模式</td><td>封面板块 / 传统列表（时长右对齐）</td><td>render.js / settings.js</td></tr>
+        <tr><td>流体背景</td><td>WebGL shader，跟随封面取色流动</td><td>fluid.js</td></tr>
+        <tr><td>mini → 全屏</td><td>clip-path 一镜到底，文字不被拉伸</td><td>zoom-transition.js</td></tr>
+        <tr><td>mini 条 → 圆球</td><td>同一元素宽高与圆角连续插值</td><td>mini-orb.js</td></tr>
+        <tr><td>遥控器模式</td><td>自绘焦点环，方向键 / OK / 返回，长按 OK 进全屏</td><td>remote-mode.js</td></tr>
+        <tr><td>新手引导</td><td>7 步：歌词动效、登录、手感、首页、播放页、快捷键</td><td>onboarding.js</td></tr>
+        <tr class="grp"><td colspan="3">桌面端</td></tr>
+        <tr><td>无边框窗口</td><td>1360×860，透明 + 阴影，自绘三颗窗口键</td><td>src-tauri/tauri.conf.json</td></tr>
+        <tr><td>托盘</td><td>左键开关窗口，右键自绘菜单（预创建，不冷启动）</td><td>src-tauri/src/main.rs</td></tr>
+        <tr><td>内置后端</td><td>ncm-api-rs 挂在 127.0.0.1:17890，绕开跨域</td><td>src-tauri/src/backend.rs</td></tr>
+      </tbody>
+    </table>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="docs.html"><small>← 上一站</small><b>文档中心</b></a><a class="pg next" href="#f02"><small>下一节 →</small><b>架构总图</b></a></div>
+</section>
+<section class="doc-sec" id="f02" data-title="架构总图">
+<h2><span class="num">02</span>架构总图</h2>
+<p class="chapo">前端、后端、三种壳之间的边界，一张图看完。</p>
+<p>核心是一句话：<strong>前端永远只跟一个 HTTP 后端说话</strong>。这个后端在 Web 版是公网服务，在桌面版是同进程起的本地 axum。</p>
+    <div class="code"><pre>前端（同一份 js1/ + css/）
+├─ index.html      唯一页面，全部视图都挂在这里
+├─ UI              侧边栏 / 首页 / 播放 / 队列 / 设置 / 遥控器
+├─ 歌词引擎        AMLL 或 classic
+└─ API (fetch)
+      ├─ Web 版 ─────► api.replow.org  或  wyy.4z.ink
+      │                 公网 ncm-api，cookie 拼 query、鉴权头
+      └─ 桌面版 ────► 127.0.0.1:17890
+                        Rust 主进程内 axum（ncm-api-rs）
+                        窗口出现前已绑定监听器</pre></div>
+
+    <h3>为什么要内置后端</h3>
+    <ul>
+      <li><strong>跨域</strong>：网易云接口不带 CORS，浏览器直连必被拦；本地服务加上 <span class="mono">Access-Control-Allow-Origin: *</span> 就通了。</li>
+      <li><strong>Cookie 与加密</strong>：登录态、加密参数交给 Rust 侧统一处理，前端只传 <span class="mono">cookie</span>。</li>
+      <li><strong>启动顺序</strong>：<span class="mono">backend::spawn()</span> 在 <span class="mono">tauri::Builder</span> 之前用同步 <span class="mono">TcpListener</span> 绑定端口，避免窗口先出来、接口还没起来的空窗期。</li>
+      <li><strong>端口固定</strong>：<span class="mono">17890</span>，和 <span class="mono">ui/js1/core.js</span> 里的 <span class="mono">DEFAULT_API_BASE</span> 一一对应；被占用会直接 panic 并提示。</li>
+    </ul>
+
+    <div class="note"><b>一句话记法：</b>Web 版改 <span class="mono">API_BASE</span> 换后端；桌面版 <span class="mono">sync-ui.sh</span> 会把 <span class="mono">API_BASE</span> 自动改成 <span class="mono">http://127.0.0.1:17890</span>，不需要手改。</div>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f01"><small>← 上一节</small><b>概览与能力清单</b></a><a class="pg next" href="#f03"><small>下一节 →</small><b>快速开始</b></a></div>
+</section>
+<section class="doc-sec" id="f03" data-title="快速开始">
+<h2><span class="num">03</span>快速开始</h2>
+<p class="chapo">只跑 Web 版需要什么，桌面版需要什么。</p>
+<h3>只跑 Web 版</h3>
+    <p>没有依赖，起个静态服务器就行（直接双击 <span class="mono">file://</span> 也能跑，但部分接口会被同源策略挡）。</p>
+    <div class="code"><pre>cd YinXue-Milayer
+python3 -m http.server 8080
+# 打开 http://127.0.0.1:8080</pre></div>
+
+    <h3>桌面版</h3>
+    <p>需要 Rust 工具链、VS Build Tools（Windows）和 WebView2；Node 只用来跑 Tauri CLI。</p>
+    <div class="code"><pre>cd YinXue-Milayer-Desktop
+npm install
+npm run dev        # tauri dev，带控制台
+npm run build      # 出安装包与便携版</pre></div>
+    <p>Windows 上什么都没装也行：双击 <span class="mono">build-windows.bat</span>，它调用 <span class="mono">scripts/build.ps1</span> 自动装 Rust、VS Build Tools 和 WebView2，全程 25–40 分钟。</p>
+
+    <h3>平板 / Linux</h3>
+    <div class="code"><pre>npm run android:init     # 首次，生成 Android 工程
+npm run android          # aarch64 debug apk
+npm run build            # Linux 出 .deb / .AppImage</pre></div>
+
+    <h3>把前端同步进桌面工程</h3>
+    <div class="code"><pre>cd YinXue-Milayer-Desktop
+scripts/sync-ui.sh /path/to/YinXue-Milayer</pre></div>
+    <p>脚本用 <span class="mono">rsync --delete</span> 覆盖 <span class="mono">ui/</span>，然后打四个补丁：接口指向 17890、cookie 一律拼 query、注入 <span class="mono">desktop-tray.js</span> 与 <span class="mono">window-controls.js</span>、挂上 <span class="mono">css/desktop.css</span>。桌面专属文件在 <span class="mono">--exclude</span> 名单里，不会被删。</p>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f02"><small>← 上一节</small><b>架构总图</b></a><a class="pg next" href="#f04"><small>下一节 →</small><b>目录结构</b></a></div>
+</section>
+<section class="doc-sec" id="f04" data-title="目录结构">
+<h2><span class="num">04</span>目录结构</h2>
+<p class="chapo">主仓库每个目录放什么，js1/ 怎么按顺序加载。</p>
+<h3>主仓库（前端 / Web 版）</h3>
+    <div class="code"><pre>YinXue-Milayer/
+├─ index.html            唯一页面：全部视图都在这里
+├─ css/
+│  ├─ main.css           2796 行，设计系统与所有视图
+│  └─ amll.css           AMLL 引擎专属
+├─ js1/                  40 个模块，按 &lt;script&gt; 顺序加载
+│  ├─ core.js            全局引用 / 状态 / ICON / APP_VERSION
+│  ├─ api.js             接口封装与鉴权
+│  ├─ lyrics-*.js        解析、引擎、同步、参数、预览
+│  ├─ player.js          播放核心
+│  ├─ queue.js           队列拖拽
+│  ├─ radio.js           随心听
+│  ├─ remote-mode.js     遥控器
+│  └─ ...
+├─ screenshots/
+├─ AMLL-歌词说明.md
+└─ README.md</pre></div>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f03"><small>← 上一节</small><b>快速开始</b></a><a class="pg next" href="#f05"><small>下一节 →</small><b>前端模块地图</b></a></div>
+</section>
+<section class="doc-sec" id="f05" data-title="前端模块地图">
+<h2><span class="num">05</span>前端模块地图</h2>
+<p class="chapo">40 个模块逐条职责，改动前先看这张表。</p>
+<p><span class="mono">js1/</span> 没有模块系统，全靠 <span class="mono">index.html</span> 里的脚本顺序和全局变量协作。顺序错了会拿到 <span class="mono">undefined</span>，加新文件时插在依赖它的模块之前。</p>
+    <table class="tbl">
+      <tbody>
+        <tr class="grp"><td colspan="3">启动与全局</td></tr>
+        <tr><td>boot.js</td><td>启动初始化：主题、设置、恢复队列、首屏文案占位</td><td>先跑，负责把其他模块串起来</td></tr>
+        <tr><td>core.js</td><td><span class="mono">$</span>、<span class="mono">audio</span> 单例、全局状态、<span class="mono">ICON</span>、<span class="mono">APP_VERSION</span></td><td>所有模块都读它</td></tr>
+        <tr><td>store.js</td><td>localStorage 封装，key 统一加 <span class="mono">yin_</span> 前缀</td><td>JSON 自动序列化；播放列表持久化</td></tr>
+        <tr><td>render.js</td><td>卡片与列表渲染</td><td>grid / list 双模式共用</td></tr>
+        <tr><td>ui-views.js</td><td>视图切换、底部导航</td><td>转场期间挂 <span class="mono">body.ui-moving</span> 暂停毛玻璃</td></tr>
+        <tr class="grp"><td colspan="3">数据与页面</td></tr>
+        <tr><td>api.js</td><td>接口封装、鉴权头、cookie、时间戳防缓存</td><td>见「接口层」</td></tr>
+        <tr><td>home.js</td><td>首页榜单与推荐歌单</td><td>固定四个榜单 id</td></tr>
+        <tr><td>home-quote.js</td><td>主页那行大字</td><td>一言 hitokoto 的网易云分类，同日缓存一句</td></tr>
+        <tr><td>search.js</td><td>搜索、联想、五类 tab</td><td>cloudsearch + search/suggest</td></tr>
+        <tr><td>account.js</td><td>我的歌单 / 喜欢 / 每日推荐 / 私人雷达</td><td>雷达是固定歌单 3136952023</td></tr>
+        <tr><td>artist-detail.js</td><td>歌单、专辑、歌手详情页</td><td>三个视图共用一套骨架</td></tr>
+        <tr><td>sidebar.js</td><td>Apple Music 风侧边栏</td><td>窄屏由 CSS 回落到顶部胶囊 tab</td></tr>
+        <tr><td>song-info.js</td><td>歌曲详情：专辑介绍、制作人员</td><td>song/detail + album + lyric/new 头部</td></tr>
+        <tr class="grp"><td colspan="3">歌词</td></tr>
+        <tr><td>lyrics-parser.js</td><td>LRC / YRC 解析、翻译、罗马音、按 nid 缓存 12 首</td><td>缓存索引 <span class="mono">lyric_cache_index</span></td></tr>
+        <tr><td>lyrics-engine.js</td><td>AMLL / 经典双引擎，TTML 拉取与回退</td><td>见「歌词引擎」</td></tr>
+        <tr><td>lyrics-sync.js</td><td>逐字高亮、滚动、远处行模糊</td><td>只改活跃行，减少重排</td></tr>
+        <tr><td>lyric-options.js</td><td>两套歌词参数，独立存储</td><td><span class="mono">lyric_opt_amll</span> / <span class="mono">lyric_opt_classic</span></td></tr>
+        <tr><td>lyrics-preview.js</td><td>设置页实时预览</td><td>跟随引擎与参数变化</td></tr>
+        <tr><td>amll.js</td><td>vendored 的 AMLL core</td><td>压缩过的第三方代码，别手改</td></tr>
+        <tr class="grp"><td colspan="3">播放</td></tr>
+        <tr><td>player.js</td><td><span class="mono">playSong(i, openUI, startAt, noFade)</span></td><td>取流 → 换源 → 拉歌词 → 刷新 UI</td></tr>
+        <tr><td>play-controls.js</td><td>播放模式、进度、音量</td><td>loop / one / shuffle</td></tr>
+        <tr><td>queue.js</td><td>队列拖拽排序、删除、插入指示线</td><td>指针事件；Material 3 涟漪</td></tr>
+        <tr><td>fade.js</td><td>交叉淡化</td><td><span class="mono">preAudio</span> 双轨，响度互补</td></tr>
+        <tr><td>audio-events.js</td><td>audio 事件与全屏切换</td><td>全屏按钮图标同步</td></tr>
+        <tr><td>wave-progress.js</td><td>波浪进度条</td><td>只读 <span class="mono">#barFill</span> 的百分比</td></tr>
+        <tr><td>media-session.js</td><td>系统媒体控制</td><td>Windows 媒体浮层 / 蓝牙按键</td></tr>
+        <tr><td>mv-player.js</td><td>MV 视频弹层</td><td>独立 video 元素</td></tr>
+        <tr><td>radio.js</td><td>随心听</td><td>见「随心听」</td></tr>
+        <tr class="grp"><td colspan="3">交互与外观</td></tr>
+        <tr><td>settings.js</td><td>设置、背景、主题、音质、界面缩放</td><td>5 档音质：标准 → Hi-Res</td></tr>
+        <tr><td>fluid.js</td><td>WebGL 流体背景</td><td>uniform 控制颜色、软度、颗粒、鼠标</td></tr>
+        <tr><td>zoom-transition.js</td><td>mini → 全屏的一镜到底</td><td>clip-path inset 扩张，不缩放内容</td></tr>
+        <tr><td>mini-orb.js</td><td>mini 播放条 ↔ 右下角圆球</td><td>宽高与圆角连续插值，不是 scale</td></tr>
+        <tr><td>onboarding.js</td><td>7 步新手引导</td><td>完成标记 <span class="mono">onboarded</span></td></tr>
+        <tr><td>hotkeys.js</td><td>全局键盘：空格播放、Esc 逐层退、全屏左右切歌</td><td>输入框内不拦截</td></tr>
+        <tr><td>favorites.js</td><td>收藏歌单、关注歌手</td><td>全部云端同步</td></tr>
+        <tr><td>import-local.js</td><td>本地音频 / 歌词 / 封面的批量导入</td><td>支持 11 种音频、6 种图片格式</td></tr>
+        <tr><td>login-qrcode.js</td><td>扫码登录</td><td>qr/key → create → check 轮询</td></tr>
+        <tr><td>remote-mode.js</td><td>遥控器模式</td><td>自绘焦点，不调 <span class="mono">el.focus()</span></td></tr>
+        <tr><td>dev-mode.js</td><td>开发者模式</td><td>关于页连点版本号 5 次开启</td></tr>
+        <tr><td>devcookie.js</td><td>扩展脚本注入</td><td>连点头像 5 次，加载外部 <span class="mono">window.NC_COOKIE</span></td></tr>
+        <tr class="grp"><td colspan="3">桌面专属（在 ui/ 里）</td></tr>
+        <tr><td>desktop-tray.js</td><td>接收 <span class="mono">milayer://tray</span> 事件并转给播放器</td><td>没有 <span class="mono">__TAURI__</span> 时整段跳过</td></tr>
+        <tr><td>window-controls.js</td><td>最小化 / 最大化 / 关闭三个自绘按钮</td><td>浏览器里不执行</td></tr>
+        <tr><td>css/desktop.css</td><td>桌面窗口的圆角、拖拽区、三键样式</td><td>Web 版不加载</td></tr>
+        <tr><td>tray-menu.html</td><td>托盘右键菜单页</td><td>独立 webview，预创建</td></tr>
+      </tbody>
+    </table>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f04"><small>← 上一节</small><b>目录结构</b></a><a class="pg next" href="#f06"><small>下一节 →</small><b>接口层</b></a></div>
+</section>
+<section class="doc-sec" id="f06" data-title="接口层">
+<h2><span class="num">06</span>接口层</h2>
+<p class="chapo">api.js 怎么拼地址、带 cookie、处理 28 条接口。</p>
+<p>所有请求都过 <span class="mono">API.fetch()</span>：它统一拼 cookie、补 <span class="mono">timestamp</span> 防缓存、合并鉴权头。换后端只改一个变量。</p>
+    <table class="tbl">
+      <tbody>
+        <tr><td>Web 默认</td><td colspan="2"><span class="mono">https://api.replow.org</span>（ncmapi enhanced）</td></tr>
+        <tr><td>桌面默认</td><td colspan="2"><span class="mono">http://127.0.0.1:17890</span>（进程内 axum）</td></tr>
+        <tr><td>新版 API</td><td colspan="2"><span class="mono">https://wyy.4z.ink</span>，需要 Token 与来源头</td></tr>
+        <tr><td>覆盖方式</td><td colspan="2">设置页「接口地址」或开发者模式；存 <span class="mono">api_base</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3>两种接口形态</h3>
+    <p><span class="mono">api_kind</span> 有 <span class="mono">auto / legacy / v2</span> 三档。<span class="mono">auto</span> 按地址里是否含 <span class="mono">wyy.4z.ink</span> 判断；判断错了会触发 CORS 预检失败，所以留了手动档。</p>
+    <table class="tbl">
+      <tbody>
+        <tr class="grp"><td colspan="2">legacy（旧版）</td></tr>
+        <tr><td>cookie</td><td>拼在 query：<span class="mono">?cookie=MUSIC_U=…</span></td></tr>
+        <tr><td>请求头</td><td>不加鉴权头（加了反而会被预检拦）</td></tr>
+        <tr class="grp"><td colspan="2">v2（wyy.4z.ink）</td></tr>
+        <tr><td>X-API-Token</td><td>存 <span class="mono">wyy_api_token</span>，不写死在代码里</td></tr>
+        <tr><td>X-Registered-Origin</td><td>存 <span class="mono">wyy_origin</span>，默认当前 origin</td></tr>
+        <tr><td>额外头</td><td>开发者模式里的 <span class="mono">api_headers</span>（JSON），优先级最低</td></tr>
+      </tbody>
+    </table>
+
+    <h3>接口清单</h3>
+    <table class="tbl">
+      <thead><tr><th>路径</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td>/toplist</td><td>官方榜单列表</td></tr>
+        <tr><td>/personalized</td><td>推荐歌单</td></tr>
+        <tr><td>/recommend/songs</td><td>每日推荐</td></tr>
+        <tr><td>/playlist/detail</td><td>歌单详情；私人雷达固定 id 3136952023</td></tr>
+        <tr><td>/playlist/track/all</td><td>歌单全部歌曲</td></tr>
+        <tr><td>/song/detail</td><td>歌曲详情（批量 ids）</td></tr>
+        <tr><td>/song/url/v1</td><td>取流，带音质 level</td></tr>
+        <tr><td>/lyric/new</td><td>歌词：yrc / lrc / romalrc</td></tr>
+        <tr><td>/cloudsearch</td><td>搜索，type 分五类</td></tr>
+        <tr><td>/search/suggest</td><td>搜索联想</td></tr>
+        <tr><td>/simi/song</td><td>相似歌曲，随心听链式推荐用</td></tr>
+        <tr><td>/album</td><td>专辑信息与介绍</td></tr>
+        <tr><td>/artists</td><td>歌手搜索 / 列表</td></tr>
+        <tr><td>/artist/detail</td><td>歌手详情</td></tr>
+        <tr><td>/artist/album</td><td>歌手专辑</td></tr>
+        <tr><td>/artist/mv</td><td>歌手 MV</td></tr>
+        <tr><td>/mv/url</td><td>MV 播放地址</td></tr>
+        <tr><td>/login/qr/key</td><td>扫码登录：取 key</td></tr>
+        <tr><td>/login/qr/create</td><td>生成二维码</td></tr>
+        <tr><td>/login/qr/check</td><td>轮询扫码状态</td></tr>
+        <tr><td>/login/status</td><td>登录态</td></tr>
+        <tr><td>/user/account</td><td>账号信息</td></tr>
+        <tr><td>/user/playlist</td><td>用户歌单（含收藏）</td></tr>
+        <tr><td>/likelist</td><td>喜欢的歌曲 id 列表</td></tr>
+        <tr><td>/like</td><td>喜欢 / 取消</td></tr>
+        <tr><td>/playlist/subscribe</td><td>收藏歌单 t=1 / 取消 t=2</td></tr>
+        <tr><td>/artist/sub</td><td>关注歌手 t=1 / 取消 t=2</td></tr>
+        <tr><td>/artist/sublist</td><td>关注歌手列表</td></tr>
+      </tbody>
+    </table>
+    <div class="note warn"><b>坑：</b>新版 API 必须同时带 Token 和已登记的 Origin，缺一个就是 401/403；旧版 API 带上这些头会触发 CORS 预检，整条请求直接失败——这就是 <span class="mono">api_kind</span> 存在的理由。</div>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f05"><small>← 上一节</small><b>前端模块地图</b></a><a class="pg next" href="#f07"><small>下一节 →</small><b>歌词引擎</b></a></div>
+</section>
+<section class="doc-sec" id="f07" data-title="歌词引擎">
+<h2><span class="num">07</span>歌词引擎</h2>
+<p class="chapo">TTML / YRC / LRC 的取词顺序与 AMLL 参数。</p>
+<p>歌词不是“拿到字符串就渲染”。它分四段：<strong>取</strong>（接口或缓存）→ <strong>解析</strong>（YRC / LRC / TTML）→ <strong>排版</strong>（引擎决定视觉）→ <strong>同步</strong>（只改正在唱的那一行）。</p>
+
+    <h3>取词顺序</h3>
+    <div class="code"><pre>loadNeteaseLyric(song)
+  ├─ 1. localStorage 命中？  yin_lyric_&lt;nid&gt;（最多 12 首，LRU）
+  ├─ 2. /lyric/new?id=&lt;nid&gt;  →  yrc（逐字） + lrc（行级） + romalrc
+  └─ 3. 有 yrc 用 yrc，否则退 lrc；翻译与罗马音各自成表附加</pre></div>
+
+    <h3>AMLL 引擎（默认）</h3>
+    <ul>
+      <li>用 <span class="mono">@applemusic-like-lyrics/core</span> 的 <span class="mono">LyricPlayer</span> 渲染：逐字擦除、弹性滚动、上下行模糊缩放。</li>
+      <li>优先拉 Apple Music 格式 TTML：<span class="mono">amll-ttml-db.stevexmh.net/ncm/{nid}</span>。拿到 TTML 才有真正的逐字与和声 / 对唱分色。</li>
+      <li>拿不到就回退本项目的 YRC / LRC，视觉参数不变，只是少了 TTML 的细节。</li>
+      <li>经典引擎（<span class="mono">classic</span>）是另一套：行级高亮 + 当前行放大；两套参数完全隔离，互不覆盖。</li>
+    </ul>
+
+    <h3>同步策略</h3>
+    <p><span class="mono">lyrics-sync.js</span> 记录“当前行”和“当前字符”两个游标，每帧只改这两个位置，不整块重绘；模糊只加在活跃行附近 N 行，远处行不加，减少 GPU paint。</p>
+
+    <h3>参数</h3>
+    <table class="tbl">
+      <tbody>
+        <tr class="grp"><td colspan="2">AMLL（默认值）</td></tr>
+        <tr><td>size</td><td>字号，32px</td></tr>
+        <tr><td>gap</td><td>行距倍率，1.4</td></tr>
+        <tr><td>spring / blur / scale</td><td>弹簧过渡 / 远处模糊 / 当前行放大，默认都开</td></tr>
+        <tr><td>hide</td><td>隐藏已唱过的行，默认关</td></tr>
+        <tr><td>fade</td><td>逐字淡入宽度，0.5</td></tr>
+        <tr><td>trans / roman</td><td>翻译 / 罗马音，默认开</td></tr>
+        <tr><td>center</td><td>居中显示，默认左对齐</td></tr>
+        <tr class="grp"><td colspan="2">classic</td></tr>
+        <tr><td>size / gap / scale</td><td>32 / 1.5 / 1.05</td></tr>
+        <tr><td>hide / trans</td><td>默认隐藏已唱行、显示翻译</td></tr>
+      </tbody>
+    </table>
+    <div class="note"><b>迁移细节：</b>AMLL 的 <span class="mono">gap</span> 从 1.0 调到 1.4 时做过一次性迁移（<span class="mono">lyric_opt_gap_v2</span> 标记），老用户不会把旧值带上来，之后的手动调整也不会被覆盖。</div>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f06"><small>← 上一节</small><b>接口层</b></a><a class="pg next" href="#f08"><small>下一节 →</small><b>播放与队列</b></a></div>
+</section>
+<section class="doc-sec" id="f08" data-title="播放与队列">
+<h2><span class="num">08</span>播放与队列</h2>
+<p class="chapo">双轨交叉淡化、播放模式、队列拖拽。</p>
+<h3>一首歌的完整链路</h3>
+    <div class="code"><pre>playSong(i, openUI, startAt, noFade)
+  1. 手动切歌先 Fade.cancelCross()，收掉交叉中的副元素
+  2. /song/url/v1?id=&lt;nid&gt;&amp;level=&lt;standard|higher|exhigh|lossless|hires&gt;
+  3. audio.src = url；应用 startAt 偏移
+  4. 并行拉 /lyric/new 与封面，进歌词缓存
+  5. 刷新播放页 / mini 条 / 队列高亮 / MediaSession
+  6. Fade.preloadNext() 预缓冲下一首</pre></div>
+
+    <h3>队列规则</h3>
+    <ul>
+      <li>当前这首钉在第一行；往上是听过的，往下是接下来。历史项自动淡出。</li>
+      <li>拖拽排序用指针事件：行内位移 + 一条插入指示线，不依赖第三方拖拽库。</li>
+      <li>删除：图标旋转 90° 变红，行收起。图标是圆角小方块，带 Material 3 的涟漪与状态层。</li>
+      <li>两种入队方式：<span class="mono">replace</span> 替换整个队列（默认）、<span class="mono">insert</span> 插到当前之后。</li>
+    </ul>
+
+    <h3>交叉淡化</h3>
+    <p>主 <span class="mono">audio</span> 照常播到尾，另起一个隐藏的 <span class="mono">preAudio</span> 提前缓冲下一首。交叉开始时副轨从 0 渐强、主轨渐弱，结束时主元素换源并 seek 到副元素当前位置，两路同时把音量互补推完——同一段音频两路同相位相加，总响度恒定，不会有“砰”也不会有空档。默认 3 秒，可调，0 秒即关闭。</p>
+
+    <h3>波浪进度条</h3>
+    <p><span class="mono">#barFill</span> 仍是唯一进度来源，波形只读它的百分比：已播段是持续流动的正弦波，播放头白点贴着波形走；暂停时振幅缓动到 0（波浪被“抚平”成直线），继续播放再立起来。</p>
+
+    <h3>其他</h3>
+    <ul>
+      <li><strong>MediaSession</strong>：把歌名、歌手、封面写进系统媒体面板，上一首 / 下一首 / 播放暂停都接回播放器。</li>
+      <li><strong>本地文件</strong>：<span class="mono">import-local.js</span> 支持 mp3 / flac / wav / ogg / m4a / aac / opus / webm / aiff 等，封面与同名歌词自动配对。</li>
+      <li><strong>自动续播</strong>：<span class="mono">autoplay</span> 默认关，避免一打开就出声。</li>
+    </ul>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f07"><small>← 上一节</small><b>歌词引擎</b></a><a class="pg next" href="#f09"><small>下一节 →</small><b>随心听</b></a></div>
+</section>
+<section class="doc-sec" id="f09" data-title="随心听">
+<h2><span class="num">09</span>随心听</h2>
+<p class="chapo">7 个起点歌单，24 小时缓存与本地随机。</p>
+<p>目标：点一下就有得听，而且别每次都去打接口。实现分三层——起点、池子、链式。</p>
+
+    <h3>7 个起点（仅登录用户）</h3>
+    <div class="code"><pre>我喜欢的音乐   随机 1 首
+官方四榜       飙升 / 新歌 / 热歌 / 原创，各随机 1 首
+每日推荐       随机 1 首
+                ─────────────
+                合计 7 首，构成第一屏</pre></div>
+
+    <h3>池子与 24 小时期限</h3>
+    <ul>
+      <li>拉到的候选统一塞进 <span class="mono">radio_pool</span>：<span class="mono">{ t: 时间戳, items: [...] }</span>，截断到固定容量。</li>
+      <li>TTL 是 <span class="mono">24 * 60 * 60 * 1000</span>。期内再点「换一换」，只从池子里重新抽 7 首（<span class="mono">radioPickSeven</span>），<strong>不发请求</strong>。</li>
+      <li>过期后才会重新打接口刷新池子。省流量，也让“换一换”变成瞬时反馈。</li>
+    </ul>
+
+    <h3>链式续播</h3>
+    <p>快放完时用 <span class="mono">/simi/song</span> 找相似歌曲接上，标记 <span class="mono">radio_chain</span>；尾首歌的结果按 nid 缓存在内存里（<span class="mono">_tailCache</span>），同一首不会重复请求。关掉随心听会把 <span class="mono">radio_chain</span> 置回 false。</p>
+
+    <div class="note"><b>为什么不用随机歌曲接口：</b>那个接口每次返回都不一样，没法“换一换不请求”。把候选先固化到本地池子，随机就变成了纯本地操作。</div>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f08"><small>← 上一节</small><b>播放与队列</b></a><a class="pg next" href="#f10"><small>下一节 →</small><b>本地存储</b></a></div>
+</section>
+<section class="doc-sec" id="f10" data-title="本地存储">
+<h2><span class="num">10</span>本地存储</h2>
+<p class="chapo">30 个 yin_* 键，各自存什么。</p>
+<p><span class="mono">Store</span> 是对 localStorage 的薄封装：key 统一加 <span class="mono">yin_</span> 前缀，值不是字符串就 <span class="mono">JSON.stringify</span>；读的时候先尝试 <span class="mono">JSON.parse</span>，失败当字符串。所有 key 都能在 DevTools → Application → Local Storage 里直接看。</p>
+    <table class="tbl">
+      <thead><tr><th>Key</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="2">接口与账号</td></tr>
+        <tr><td>api_base</td><td>后端地址，默认 api.replow.org</td></tr>
+        <tr><td>api_kind</td><td>auto / legacy / v2</td></tr>
+        <tr><td>api_headers</td><td>开发者模式附加请求头（JSON 字符串）</td></tr>
+        <tr><td>wyy_api_token</td><td>新版 API 的 X-API-Token</td></tr>
+        <tr><td>wyy_origin</td><td>新版 API 的 X-Registered-Origin</td></tr>
+        <tr><td>netease_cookie</td><td>登录态 cookie；桌面版一定拼进 query</td></tr>
+        <tr class="grp"><td colspan="2">播放</td></tr>
+        <tr><td>playlist</td><td>队列快照：songs / curNid / mode / volume</td></tr>
+        <tr><td>volume</td><td>音量</td></tr>
+        <tr><td>play_mode</td><td>replace / insert</td></tr>
+        <tr><td>autoplay</td><td>启动自动续播，默认 false</td></tr>
+        <tr><td>audio_level</td><td>standard / higher / exhigh / lossless / hires</td></tr>
+        <tr><td>fade_ms</td><td>交叉淡化时长，默认 3000</td></tr>
+        <tr><td>last_progress</td><td>上次播放位置</td></tr>
+        <tr class="grp"><td colspan="2">外观</td></tr>
+        <tr><td>view_mode</td><td>grid 封面板块 / list 传统板块</td></tr>
+        <tr><td>bg_mode</td><td>cover / custom / fluid / random</td></tr>
+        <tr><td>custom_bg</td><td>自定义背景（dataURL）</td></tr>
+        <tr><td>blur / dark / accent</td><td>毛玻璃强度 / 暗色 / 强调色</td></tr>
+        <tr><td>ui_scale</td><td>界面缩放百分比</td></tr>
+        <tr><td>toggle3D</td><td>3D 效果开关</td></tr>
+        <tr><td>lyric_opt_amll</td><td>AMLL 引擎参数</td></tr>
+        <tr><td>lyric_opt_classic</td><td>经典引擎参数</td></tr>
+        <tr><td>lyric_cache_index</td><td>歌词缓存索引（最多 12 首，LRU）</td></tr>
+        <tr><td>lyric_&lt;nid&gt;</td><td>单曲歌词缓存</td></tr>
+        <tr class="grp"><td colspan="2">其他</td></tr>
+        <tr><td>radio_pool / radio_chain</td><td>随心听池子与链式标记</td></tr>
+        <tr><td>remote_mode</td><td>遥控器模式开关</td></tr>
+        <tr><td>onboarded</td><td>引导是否完成</td></tr>
+        <tr><td>liked_nids</td><td>本地喜欢集合（登录后以云端为准）</td></tr>
+        <tr><td>sb_collapsed / sb_mini / sb_mode</td><td>侧边栏折叠 / mini / 模式</td></tr>
+        <tr><td>media_lyric_title</td><td>系统媒体面板显示的歌词标题开关</td></tr>
+      </tbody>
+    </table>
+    <div class="note warn"><b>容量提醒：</b>localStorage 一般只有 5MB。歌词按 nid 缓存 12 首 + 自定义背景 dataURL 是最容易撑满的两项；清缓存会连带丢登录态。</div>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f09"><small>← 上一节</small><b>随心听</b></a><a class="pg next" href="#f11"><small>下一节 →</small><b>遥控器模式</b></a></div>
+</section>
+<section class="doc-sec" id="f11" data-title="遥控器模式">
+<h2><span class="num">11</span>遥控器模式</h2>
+<p class="chapo">键码映射、焦点计算、长按 OK 全屏。</p>
+<p>入口在设置里，开关存 <span class="mono">remote_mode</span>。它不是简单的“按键盘就等于点按钮”，而是自己做了一套空间焦点系统。</p>
+
+    <h3>为什么不用 el.focus()</h3>
+    <ul>
+      <li>系统 focus 会触发 UA 的 <span class="mono">scrollIntoView</span>，画面跟着乱跳。</li>
+      <li>原生 <span class="mono">outline</span> 和这里画的光环会同时出现，两层焦点。</li>
+      <li>TV 浏览器 / WebView2 自带空间导航，会和自定义的方向键逻辑抢控制权。</li>
+    </ul>
+    <p>所以：不调用 <span class="mono">focus()</span>，只维护一个“当前焦点元素”的引用，用几何位置计算上下左右的目标，再自己画焦点环。</p>
+
+    <h3>键位</h3>
+    <div class="keys">
+      <div class="key"><kbd>↑</kbd><span>上移焦点</span></div>
+      <div class="key"><kbd>↓</kbd><span>下移焦点</span></div>
+      <div class="key"><kbd>←</kbd><span>左移焦点</span></div>
+      <div class="key"><kbd>→</kbd><span>右移焦点</span></div>
+      <div class="key"><kbd>OK</kbd><span>Enter / 空格：确认</span></div>
+      <div class="key"><kbd>返回</kbd><span>Esc / Backspace：逐层退</span></div>
+      <div class="key"><kbd>长按 OK</kbd><span>进全屏播放器</span></div>
+    </div>
+    <p>除了标准键值，还兼容了电视 / 盒子常见的浏览器返回键码：<span class="mono">8</span>、<span class="mono">461</span>、<span class="mono">10009</span>、<span class="mono">166</span>。有些遥控器只发 <span class="mono">keyCode</span> 不发 <span class="mono">key</span>，两套都读。</p>
+
+    <h3>页面适配</h3>
+    <ul>
+      <li>内容页（首页 / 搜索 / 我的）不显示 mini 条，只留一个圆形 mini 球，避免和列表焦点打架。</li>
+      <li>播放页与全屏播放器保留完整控件，焦点默认落在播放键。</li>
+      <li>「关于」页隐藏播放器，避免长按 OK 误进全屏。</li>
+      <li>输入框获得焦点时退出遥控导航，交还键盘输入；Esc 再退出编辑态。</li>
+    </ul>
+    <div class="note"><b>和系统遥控器的关系：</b>Tauri 窗口没有电视系统，遥控器事件最终仍以键盘事件进来；这层适配做的是“把任意来源的键码翻译成 up/down/left/right/ok/back”。</div>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f10"><small>← 上一节</small><b>本地存储</b></a><a class="pg next" href="#f12"><small>下一节 →</small><b>设计系统与动效</b></a></div>
+</section>
+<section class="doc-sec" id="f12" data-title="设计系统与动效">
+<h2><span class="num">12</span>设计系统与动效</h2>
+<p class="chapo">颜色、圆角、弹簧曲线与 M3 涟漪。</p>
+<h3>基础 tokens</h3>
+    <table class="tbl">
+      <tbody>
+        <tr><td>底色</td><td><span class="mono">#050505</span>，面板 <span class="mono">rgba(255,255,255,.035)</span>，描边 <span class="mono">.08 / .14</span> 两级</td></tr>
+        <tr><td>文字</td><td>白 / <span class="mono">#a3a3ad</span> / <span class="mono">#7e7e88</span> 三级</td></tr>
+        <tr><td>圆角</td><td>窗口 22px，卡片 22px，控件 10–14px，按钮胶囊</td></tr>
+        <tr><td>字体</td><td>system-ui / PingFang / 微软雅黑；数字用等宽对齐</td></tr>
+        <tr><td>缓动</td><td>一条 50 段的 <span class="mono">linear(...)</span> 弹簧曲线，位移与展开都用它</td></tr>
+      </tbody>
+    </table>
+
+    <h3>动效清单</h3>
+    <table class="tbl">
+      <thead><tr><th>动效</th><th>做法</th></tr></thead>
+      <tbody>
+        <tr><td>mini → 全屏</td><td><span class="mono">clip-path: inset()</span> 扩张可见区域，不是缩放内容，文字不会糊</td></tr>
+        <tr><td>mini 条 ↔ 圆球</td><td>同一元素 width / height / border-radius 连续插值，封面从 48px 圆角变 52px 正圆</td></tr>
+        <tr><td>列表行 hover</td><td>背景与描边过渡，位移 2px，不整块缩放</td></tr>
+        <tr><td>队列拖拽</td><td>行跟手位移 + 插入指示线；松手后落位</td></tr>
+        <tr><td>删除</td><td>图标旋转 90° 变红，行高度收起</td></tr>
+        <tr><td>波浪进度</td><td>正弦波相位推进；暂停时振幅缓动到 0</td></tr>
+        <tr><td>歌词滚动</td><td>弹簧跟随当前行；远处行模糊 + 缩小</td></tr>
+        <tr><td>涟漪</td><td>Material 3 状态层，按下扩散，抬起淡出</td></tr>
+      </tbody>
+    </table>
+
+    <h3>双展示模式</h3>
+    <p><span class="mono">view_mode</span> 两档：<strong>grid</strong> 是封面板块，卡片式；<strong>list</strong> 是传统列表，参考 Apple Music——歌名与歌手两行靠左，时长靠右，行距更松，封面小圆角。两种模式共用 <span class="mono">render.js</span>，只切容器 class 与模板。</p>
+
+    <div class="note"><b>性能取舍：</b>全屏毛玻璃只在静止时开；视图切换期间挂 <span class="mono">body.ui-moving</span> 暂停它，避免转场掉帧。歌词模糊也只作用于活跃行附近。</div>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f11"><small>← 上一节</small><b>遥控器模式</b></a><a class="pg next" href="#f13"><small>下一节 →</small><b>扩展机制</b></a></div>
+</section>
+<section class="doc-sec" id="f13" data-title="扩展机制">
+<h2><span class="num">13</span>扩展机制</h2>
+<p class="chapo">cookie.js 这类第三方插件的预留位。</p>
+<p>两个入口，一个给配置，一个给第三方脚本。</p>
+
+    <h3>开发者模式</h3>
+    <p>「关于」页连点版本号 5 次开启，之后「我的 → 更多」多一个入口。能改的东西：接口地址、接口类型（auto / legacy / v2）、额外请求头 JSON、粘贴 cookie 登录、查看当前 cookie。页面最下面可以一键关掉开发者模式。</p>
+
+    <h3>扩展脚本（devcookie.js）</h3>
+    <ul>
+      <li>「关于」页连点头像 5 次，弹出一个输入框，填一个脚本 URL，动态 <span class="mono">script</span> 加载。</li>
+      <li>脚本只要提供 <span class="mono">window.NC_COOKIE = "MUSIC_U=…; __csrf=…"</span>，前端就会把它当登录态用。</li>
+      <li>设计意图是<strong>预留扩展位</strong>：代码里不写死任何 cookie，快捷登录、第三方插件都可以走这个口子，按需加载。</li>
+      <li>风险提示：加载的是外部脚本，等于把页面权限交给它。只填自己信任的地址。</li>
+    </ul>
+
+    <div class="note"><b>为什么不做内置登录器：</b>把 cookie 放服务器或写进仓库都有泄露风险。做成“用户自己填脚本路径”的扩展，既能把登录态留在本地，也给后续插件留了统一入口。</div>
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f12"><small>← 上一节</small><b>设计系统与动效</b></a><a class="pg next part" href="docs-backend.html#b01"><small>下一部分 · 后端</small><b>继续阅读 →</b></a></div>
+</section>
+  </main>
+</div>
+<footer class="wrap"><div>Milayer · 开发文档 · 由 YinXue 维护</div>
+<div><a href="index.html">官网</a> · <a href="docs.html">文档中心</a> · <a href="https://github.com/YinXue427/YinXue-Milayer">主仓库</a> · <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop">桌面仓库</a></div></footer>
+<script src="docs-reader.js"></script>
+</body></html>
