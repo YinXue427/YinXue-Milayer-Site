@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://milayer.kesug.com/sitemap.xml
+Sitemap: https://yinxue427.github.io/YinXue-Milayer-Site/sitemap.xml
