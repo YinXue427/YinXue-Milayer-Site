@@ -210,8 +210,6 @@
 .chapo{color:var(--muted-2)!important;font-size:12.5px!important;margin-top:6px!important;line-height:1.7!important}
 
 @media (max-width:760px){
-  .code pre{white-space:pre;word-break:normal;font-size:11px;line-height:1.72;padding:13px 14px;-webkit-overflow-scrolling:touch}
-  .code::after{content:"";position:absolute;top:1px;right:1px;bottom:1px;width:24px;pointer-events:none;
-    background:linear-gradient(90deg,rgba(17,17,22,0),rgba(17,17,22,.92));border-radius:0 12px 12px 0}
+  .code pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font-size:11px;line-height:1.75;padding:13px 14px}
   .code .cp{opacity:.55}
 }
