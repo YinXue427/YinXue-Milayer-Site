@@ -247,7 +247,7 @@ zip -r midnight.zip theme.json theme.css cover.png</pre></div>
 <h3>版本与兼容</h3>
 <table class="tbl">
   <tbody>
-    <tr><td>manifest</td><td>当前 schema 为 1；新增字段会保持向后兼容，缺省值在 <span class="mono">theme.json</span> 解析处给出。</td></tr>
+    <tr><td>manifest</td><td>读取时忽略不认识的字段，缺字段用默认值；新增字段不会让旧包安装失败。</td></tr>
     <tr><td>稳定契约</td><td><span class="mono">--accent</span> 等变量、<span class="mono">data-theme-pack</span>、<span class="mono">data-lyric-engine</span>、骨架类名。</td></tr>
     <tr><td>可能变化</td><td>卡片内部结构、图标 SVG、动画类名；不要写过于具体的选择器链。</td></tr>
   </tbody>
