@@ -7,37 +7,37 @@
 <meta name="description" content="Milayer 是一个自己写的音乐播放器：网易云音乐曲库、TTML / AMLL 逐字歌词、随心听、遥控器模式，Tauri 2 + Rust 打包成 22px 圆角无边框窗口，Windows 10 / 11 免费下载。">
 <meta name="theme-color" content="#050505">
 <meta name="color-scheme" content="dark">
-<link rel="canonical" href="https://yinxue427.github.io/YinXue-Milayer-Site/">
+<link rel="canonical" href="https://milayer.kesug.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Milayer">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="Milayer — 不必听懂，旋律也会记住你">
 <meta property="og:description" content="网易云曲库 · Apple Music 式逐字歌词 · 22px 圆角无边框窗口。Windows 10 / 11，免费下载。">
-<meta property="og:url" content="https://yinxue427.github.io/YinXue-Milayer-Site/">
-<meta property="og:image" content="https://yinxue427.github.io/YinXue-Milayer-Site/assets/og.jpg">
+<meta property="og:url" content="https://milayer.kesug.com/">
+<meta property="og:image" content="https://milayer.kesug.com/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Milayer 主页截图">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Milayer — 不必听懂，旋律也会记住你">
 <meta name="twitter:description" content="网易云曲库 · Apple Music 式逐字歌词，装进一个 22px 圆角的无边框窗口。">
-<meta name="twitter:image" content="https://yinxue427.github.io/YinXue-Milayer-Site/assets/og.jpg">
+<meta name="twitter:image" content="https://milayer.kesug.com/img/og.jpg">
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" type="image/png" sizes="512x512" href="img/icon-512.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='116' fill='%23121218'/%3E%3Crect x='88' y='206' width='62' height='100' rx='31' fill='%23ffffff' opacity='.5'/%3E%3Crect x='225' y='116' width='62' height='280' rx='31' fill='%23ffffff'/%3E%3Crect x='362' y='168' width='62' height='176' rx='31' fill='%23ffffff' opacity='.8'/%3E%3C/svg%3E">
-<link rel="preload" as="image" href="assets/home.webp" type="image/webp" fetchpriority="high">
+<link rel="preload" as="image" href="img/home.webp" type="image/webp" fetchpriority="high">
 <script>document.documentElement.classList.add('js');</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "Milayer",
-  "url": "https://yinxue427.github.io/YinXue-Milayer-Site/",
+  "url": "https://milayer.kesug.com/",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Windows 10, Windows 11",
   "softwareVersion": "2.79.0",
-  "screenshot": "https://yinxue427.github.io/YinXue-Milayer-Site/assets/home.webp",
+  "screenshot": "https://milayer.kesug.com/img/home.webp",
   "downloadUrl": "https://github.com/YinXue427/YinXue-Milayer-Desktop/releases",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
   "author": { "@type": "Person", "name": "YinXue", "url": "https://github.com/YinXue427" }
@@ -145,7 +145,7 @@
   .hero-bg{
     position:absolute;top:-64px;left:50%;transform:translateX(-50%);
     width:100vw;height:calc(100% + 64px);z-index:-1;pointer-events:none;
-    background:#07070a url("assets/metal.webp") center 8%/cover no-repeat;
+    background:#07070a url("img/metal.webp") center 8%/cover no-repeat;
   }
   .hero-bg::before{
     content:"";position:absolute;inset:0;
@@ -396,7 +396,7 @@
       <a href="#tech">技术</a>
       <a href="docs.html">文档</a>
     </div>
-    <a class="btn" href="#download">下载</a>
+    <a class="btn" href="download.html">下载</a>
     <button class="nav-toggle" id="navToggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="navPanel">
       <span></span><span></span>
     </button>
@@ -407,7 +407,7 @@
     <a href="#shots">界面</a>
     <a href="#tech">技术</a>
     <a href="docs.html">文档</a>
-    <a href="#download">下载</a>
+    <a href="download.html">下载</a>
   </div>
 </nav>
 <div class="nav-scrim" id="navScrim"></div>
@@ -430,7 +430,7 @@
         装进一个 22px 圆角的无边框窗口。
       </p>
       <div class="cta up">
-        <a class="btn" href="#download">
+        <a class="btn" href="download.html">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 19.5h15"/></svg>
           <span>下载 Windows 版</span>
         </a>
@@ -442,8 +442,8 @@
     <div class="hero-visual up">
       <div class="shot" id="heroShot">
         <picture>
-          <source srcset="assets/home.webp" type="image/webp">
-          <img src="assets/home.png" alt="Milayer 主页截图：侧边栏、官方榜单与推荐歌单" width="2720" height="1720" fetchpriority="high" decoding="async">
+          <source srcset="img/home.webp" type="image/webp">
+          <img src="img/home.png" alt="Milayer 主页截图：侧边栏、官方榜单与推荐歌单" width="2720" height="1720" fetchpriority="high" decoding="async">
         </picture>
       </div>
       <div class="shot-cap">
@@ -471,8 +471,8 @@
       <span class="tag">karaoke · 逐字 · 弹簧滚动</span>
       <div class="pic">
         <picture>
-          <source srcset="assets/lyrics.webp" type="image/webp">
-          <img src="assets/lyrics.png" alt="全屏歌词界面：逐字高亮与封面背景" width="2720" height="1720" loading="lazy" decoding="async">
+          <source srcset="img/lyrics.webp" type="image/webp">
+          <img src="img/lyrics.png" alt="全屏歌词界面：逐字高亮与封面背景" width="2720" height="1720" loading="lazy" decoding="async">
         </picture>
       </div>
     </div>
@@ -485,8 +485,8 @@
       <p>当前这首钉在第一行，往上是听过的，往下是接下来。历史项自动淡出。</p>
       <div class="pic tight pic-queue">
         <picture>
-          <source srcset="assets/queue-panel.webp" type="image/webp">
-          <img src="assets/queue-panel.png" alt="播放队列面板：当前歌曲与接下来播放" width="900" height="1720" loading="lazy" decoding="async">
+          <source srcset="img/queue-panel.webp" type="image/webp">
+          <img src="img/queue-panel.png" alt="播放队列面板：当前歌曲与接下来播放" width="900" height="1720" loading="lazy" decoding="async">
         </picture>
       </div>
     </div>
@@ -499,8 +499,8 @@
       <p>右键任务栏图标：封面、上一首下一首、波浪进度条，还有搜索、我的、设置、退出。</p>
       <div class="pic tight pic-tray">
         <picture>
-          <source srcset="assets/tray.webp" type="image/webp">
-          <img src="assets/tray.png" alt="任务栏托盘的右键菜单" width="522" height="632" loading="lazy" decoding="async">
+          <source srcset="img/tray.webp" type="image/webp">
+          <img src="img/tray.png" alt="任务栏托盘的右键菜单" width="522" height="632" loading="lazy" decoding="async">
         </picture>
       </div>
     </div>
@@ -579,14 +579,14 @@
   <div class="gallery">
     <div class="shot up">
       <picture>
-        <source srcset="assets/player.webp" type="image/webp">
-        <img src="assets/player.png" alt="Milayer 播放页：封面取色背景与完整歌词" width="2720" height="1720" loading="lazy" decoding="async">
+        <source srcset="img/player.webp" type="image/webp">
+        <img src="img/player.png" alt="Milayer 播放页：封面取色背景与完整歌词" width="2720" height="1720" loading="lazy" decoding="async">
       </picture>
     </div>
     <div class="shot up">
       <picture>
-        <source srcset="assets/queue.webp" type="image/webp">
-        <img src="assets/queue.png" alt="播放队列抽屉" width="2720" height="1720" loading="lazy" decoding="async">
+        <source srcset="img/queue.webp" type="image/webp">
+        <img src="img/queue.png" alt="播放队列抽屉" width="2720" height="1720" loading="lazy" decoding="async">
       </picture>
     </div>
   </div>
@@ -613,13 +613,14 @@
     <div>
       <h2>带走一份</h2>
       <p>Windows 10 / 11 x64。安装版装完即用，便携版解压就跑；下载后如果遇到 SmartScreen 提示，选「更多信息 → 仍要运行」。</p>
-      <small>需要 WebView2 运行时，安装版会自动处理（Windows 11 已内置）；Windows 7 不支持。当前版本 v2.79.0，开发中，接口和功能仍在调整。</small>
+      <small>GitHub 打不开、或者下载卡在几 KB/s，就用「国内直连下载」——zip 里是同一个安装包，附解压说明和 SHA-256。需要 WebView2 运行时，安装版会自动处理（Windows 11 已内置）；Windows 7 不支持。当前版本 v2.79.0，开发中，接口和功能仍在调整。</small>
     </div>
     <div class="ops">
-      <a class="btn" href="https://github.com/YinXue427/YinXue-Milayer-Desktop/releases/download/v2.79.0/Milayer_2.79.0_x64-setup.exe" target="_blank" rel="noopener">
+      <a class="btn" href="https://milayer.kesug.com/Milayer_2.79.0_x64-setup.zip" download="Milayer_2.79.0_x64-setup.zip">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 19.5h15"/></svg>
-        <span>下载安装包 · 2.4 MB</span>
+        <span>国内直连下载 · 2.4 MB</span>
       </a>
+      <a class="btn ghost" href="https://github.com/YinXue427/YinXue-Milayer-Desktop/releases/download/v2.79.0/Milayer_2.79.0_x64-setup.exe" target="_blank" rel="noopener"><span>GitHub 原版 exe</span></a>
       <a class="btn ghost" href="https://github.com/YinXue427/YinXue-Milayer-Desktop/releases/tag/v2.79.0" target="_blank" rel="noopener"><span>Release 页（含便携版）</span></a>
     </div>
   </div>
@@ -630,6 +631,7 @@
   <div class="fl">
     <span>© 2026 Milayer</span>
     <span>由 YinXue 构建</span>
+    <a href="download.html" style="color:var(--muted-2)">下载</a>
     <a href="docs.html" style="color:var(--muted-2)">开发文档</a>
     <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop" target="_blank" rel="noopener" style="color:var(--muted-2)">GitHub</a>
     <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop/issues" target="_blank" rel="noopener" style="color:var(--muted-2)">问题反馈</a>
