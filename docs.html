@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>开发文档 — Milayer</title>
-<meta name="description" content="Milayer 开发文档，拆成前端、后端、桌面端三部分，共 27 节：模块、接口、加密、登录、Tauri 与打包。">
+<meta name="description" content="Milayer 开发文档，拆成前端、后端、桌面端、扩展四部分，共 32 节：模块、接口、加密、登录、Tauri 与打包。">
 <meta name="theme-color" content="#050505">
 <meta name="color-scheme" content="dark">
 <link rel="canonical" href="https://milayer.kesug.com/docs.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="开发文档 — Milayer">
-<meta property="og:description" content="Milayer 开发文档，拆成前端、后端、桌面端三部分，共 27 节：模块、接口、加密、登录、Tauri 与打包。">
+<meta property="og:description" content="Milayer 开发文档，拆成前端、后端、桌面端、扩展四部分，共 32 节：模块、接口、加密、登录、Tauri 与打包。">
 <meta property="og:url" content="https://milayer.kesug.com/docs.html">
 <meta property="og:image" content="https://milayer.kesug.com/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -29,16 +29,16 @@
 </svg><b>Milayer</b><i>Docs</i></a>
 <div class="nav-links">
 <a class="keep" href="docs.html">文档首页</a>
-<a class="" href="docs-frontend.html">前端</a><a class="" href="docs-backend.html">后端</a><a class="" href="docs-desktop.html">桌面端</a>
+<a class="" href="docs-frontend.html">前端</a><a class="" href="docs-backend.html">后端</a><a class="" href="docs-desktop.html">桌面端</a><a class="" href="docs-ext.html">扩展</a>
 <a class="keep" href="download.html">下载</a>
 </div></div></nav>
 <header class="wrap hub">
   <div class="eyebrow"><em></em><span>Developer Documentation · 2026.12</span></div>
-  <h1>三部分，<br>从界面读到打包<span>。</span></h1>
-  <p class="lede">前端 40 个模块、后端一套 axum 服务、桌面壳和三种平台的产物。按部分读，每节末尾有「下一节」，不用在一条长页面里翻到底。</p>
+  <h1>四部分，<br>从界面读到扩展<span>。</span></h1>
+  <p class="lede">前端 40 个模块、后端一套 axum 服务、桌面壳和三种平台的产物，最后一章讲主题包扩展。按部分读，每节末尾有「下一节」，不用在一条长页面里翻到底。</p>
   <div class="hub-stats">
-    <div><b>27</b><span>节</span></div>
-    <div><b>3</b><span>部分</span></div>
+    <div><b>32</b><span>节</span></div>
+    <div><b>4</b><span>部分</span></div>
     <div><b>40</b><span>个前端模块</span></div>
     <div><b>28</b><span>条接口</span></div>
   </div>
@@ -66,9 +66,15 @@
 <p>5 节 · Tauri 2 与三平台产物</p>
 <ol><li><a href="docs-desktop.html#d01"><i>01</i>桌面壳结构</a></li><li><a href="docs-desktop.html#d02"><i>02</i>窗口、托盘与命令</a></li><li><a href="docs-desktop.html#d03"><i>03</i>同进程后端</a></li><li><a href="docs-desktop.html#d04"><i>04</i>打包与产物</a></li><li><a href="docs-desktop.html#d05"><i>05</i>版本与协作</a></li></ol>
 <a class="go" href="docs-desktop.html#d01">进入这一部分 <span>桌面壳结构 →</span></a>
+</div><div class="part" data-part="ext">
+<div class="top"><span class="no">PART 04</span><span class="n">5 节</span></div>
+<h2>扩展与主题包</h2>
+<p>5 节 · 一份 CSS 换掉整套外观</p>
+<ol><li><a href="docs-ext.html#e01"><i>01</i>为什么是 CSS 包</a></li><li><a href="docs-ext.html#e02"><i>02</i>包的结构</a></li><li><a href="docs-ext.html#e03"><i>03</i>变量与选择器</a></li><li><a href="docs-ext.html#e04"><i>04</i>打包、安装与排错</a></li><li><a href="docs-ext.html#e05"><i>05</i>边界与后续</a></li></ol>
+<a class="go" href="docs-ext.html#e01">进入这一部分 <span>为什么是 CSS 包 →</span></a>
 </div>
   </div>
-  <div class="note" style="margin-top:32px"><b>怎么读：</b>第一次来按 01 → 02 → 03 的顺序；只关心某一层，直接从侧栏点进去。每节都是独立页面状态，链接里的 <span class="mono">#f07</span>、<span class="mono">#b05</span> 可以直接分享。</div>
+  <div class="note" style="margin-top:32px"><b>怎么读：</b>第一次来按 01 → 02 → 03 的顺序；只做主题就跳到 04；只关心某一层，直接从侧栏点进去。每节都是独立页面状态，链接里的 <span class="mono">#f07</span>、<span class="mono">#b05</span> 可以直接分享。</div>
 </header>
 <footer class="wrap"><div>Milayer · 开发文档 · 由 YinXue 维护</div>
 <div><a href="index.html">官网</a> · <a href="docs.html">文档中心</a> · <a href="https://github.com/YinXue427/YinXue-Milayer">主仓库</a> · <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop">桌面仓库</a></div></footer>

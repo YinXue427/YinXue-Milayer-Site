@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>扩展与主题包 — Milayer 开发文档</title>
+<meta name="description" content="Milayer 扩展文档：主题包 zip 结构、theme.json 字段、CSS 变量、安装与排错，以及扩展的边界。">
+<meta name="theme-color" content="#050505">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://milayer.kesug.com/docs-ext.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="扩展与主题包 — Milayer 开发文档">
+<meta property="og:description" content="Milayer 扩展文档：主题包 zip 结构、theme.json 字段、CSS 变量、安装与排错，以及扩展的边界。">
+<meta property="og:url" content="https://milayer.kesug.com/docs-ext.html">
+<meta property="og:image" content="https://milayer.kesug.com/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body><nav class="nav"><div class="wrap nav-inner"><a class="brand" href="index.html" aria-label="返回官网">
+<svg viewBox="0 0 512 512" aria-hidden="true">
+<defs><linearGradient id="b" x1="0" y1="0" x2=".28" y2="1"><stop offset="0" stop-color="#33333e"/><stop offset="1" stop-color="#0a0a0e"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9c9d2"/></linearGradient></defs>
+<rect width="512" height="512" rx="116" fill="url(#b)"/>
+<rect x="88" y="206" width="62" height="100" rx="31" fill="url(#w)" opacity=".46"/>
+<rect x="225" y="116" width="62" height="280" rx="31" fill="url(#w)"/>
+<rect x="362" y="168" width="62" height="176" rx="31" fill="url(#w)" opacity=".78"/>
+</svg><b>Milayer</b><i>Docs</i></a>
+<div class="nav-links">
+<a class="keep" href="docs.html">文档首页</a>
+<a class="" href="docs-frontend.html">前端</a><a class="" href="docs-backend.html">后端</a><a class="" href="docs-desktop.html">桌面端</a><a class="" href="docs-ext.html">扩展</a>
+<a class="keep" href="download.html">下载</a>
+</div></div></nav>
+<div class="wrap reader">
+  <aside class="side">
+    <div class="partno">PART 04 / MILAYER DOCS</div>
+    <h2>扩展与主题包</h2>
+    <div class="sub">5 节 · 一份 CSS 换掉整套外观</div>
+    <nav class="toc" id="toc"><a href="#e01" data-t="e01"><i>01</i>为什么是 CSS 包</a><a href="#e02" data-t="e02"><i>02</i>包的结构</a><a href="#e03" data-t="e03"><i>03</i>变量与选择器</a><a href="#e04" data-t="e04"><i>04</i>打包、安装与排错</a><a href="#e05" data-t="e05"><i>05</i>边界与后续</a></nav>
+    <div class="meta">最后更新：2026-12-14<br>对应版本 2.79.0（2.79-1211）</div>
+  </aside>
+  <main class="dmain">
+    <div class="readerbar"><span class="cnt" id="now">01</span><span>/ 05</span><div class="track"><div class="fill" id="pct"></div></div></div>
+
+<section class="doc-sec" id="e01" data-title="为什么是 CSS 包">
+<h2><span class="num">01</span>为什么是 CSS 包</h2>
+<p class="chapo">主题包只是样式，不是插件运行时。这个边界决定了它简单、好审，也决定了它不能做什么。</p>
+
+<p>播放器的界面本来就是 DOM + CSS，歌词、卡片、毛玻璃都是样式变量拼出来的。所以换外观最直接的办法，是让用户塞一份 CSS 进来覆盖变量与规则，而不是再发明一套插件 API、给第三方代码执行权限。</p>
+
+<h3>三个决定</h3>
+<ul>
+  <li><b>不执行脚本。</b>主题里只有 <span class="mono">theme.json</span> 和 <span class="mono">.css</span>，以及图片、字体。没有 JS，也就不需要沙箱。</li>
+  <li><b>包是 zip。</b>一个文件就是一个主题，方便传、方便删；丢进文件夹也算安装。</li>
+  <li><b>装完即用。</b>CSS 通过一个 <span class="mono">&lt;style id="theme-pack-css"&gt;</span> 注入到页面最后，优先级高于内置样式。</li>
+</ul>
+
+<h3>加载链路</h3>
+<div class="code"><pre>themes/&lt;id&gt;.zip
+   │  安装（管理器 / 拖入 / 丢文件夹）
+   ▼
+%APPDATA%\com.yinxue.milayer\themes\&lt;id&gt;\theme.json + theme.css + assets
+   │  theme_boot / theme_apply 读取、内联相对图片
+   ▼
+&lt;style id="theme-pack-css"&gt;  ← 页面最后注入
+&lt;html data-theme-pack="&lt;id&gt;"&gt;
+   │  写入 active-theme.txt，广播 milayer://theme-changed
+   ▼
+主窗口、设置窗口、主题包窗口同时刷新</pre></div>
+
+<p>启动时 Rust 侧读 <span class="mono">active-theme.txt</span>，把当前主题的 CSS 交给 <span class="mono">js1/theme.js</span>；切换主题时同一条事件会通知所有窗口，不需要重启。</p>
+
+<div class="note"><b>当前主题</b>存在 <span class="mono">%APPDATA%\com.yinxue.milayer\active-theme.txt</span>。删掉这个文件等于恢复默认，下次启动不会再注入任何主题。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="docs.html"><small>← 上一站</small><b>文档中心</b></a><a class="pg next" href="#e02"><small>下一节 →</small><b>包的结构</b></a></div>
+</section>
+
+<section class="doc-sec" id="e02" data-title="包的结构">
+<h2><span class="num">02</span>包的结构</h2>
+<p class="chapo">根目录两份文件就能跑：一份 manifest，一份 CSS。</p>
+
+<h3>最小主题</h3>
+<div class="code"><pre>midnight.zip
+├─ theme.json
+├─ theme.css
+└─ cover.png          ← 可选，管理器里的预览图
+</pre></div>
+
+<div class="code"><pre>{
+  "id": "midnight",
+  "name": "Midnight",
+  "version": "1.0.0",
+  "author": "YinXue",
+  "description": "深蓝夜色，弱化边框，歌词区更干净。",
+  "accent": "#9fb4cf",
+  "cover": "cover.png",
+  "css": "theme.css"
+}</pre></div>
+
+<h3>字段</h3>
+<table class="tbl">
+  <tbody>
+    <tr><td><span class="mono">id</span></td><td>必填，小写字母 / 数字 / <span class="mono">-</span> / <span class="mono">_</span>，最长 40。决定缓存目录和 zip 名；重复安装同 id 会覆盖。</td></tr>
+    <tr><td><span class="mono">name</span></td><td>显示名，缺省用 id。</td></tr>
+    <tr><td><span class="mono">version</span></td><td>版本串，只用于展示。</td></tr>
+    <tr><td><span class="mono">author</span></td><td>作者署名，显示在卡片第二行。</td></tr>
+    <tr><td><span class="mono">description</span></td><td>一句话说明，卡片上最多显示两行。</td></tr>
+    <tr><td><span class="mono">accent</span></td><td>可选，主题的强调色。应用时写入 <span class="mono">--accent</span>，开关、选中态会跟着变。</td></tr>
+    <tr><td><span class="mono">cover</span></td><td>可选，管理器预览图，建议 16:9、小于 1 MB。</td></tr>
+    <tr><td><span class="mono">css</span></td><td>CSS 相对路径，缺省 <span class="mono">theme.css</span>，上限 512 KB。</td></tr>
+  </tbody>
+</table>
+
+<h3>允许的样子</h3>
+<ul>
+  <li>所有文件可以放在 zip 根目录，也可以统一放进一个文件夹（如 <span class="mono">midnight/theme.json</span>），安装时会自动剥掉这一层。</li>
+  <li>图片、字体放在 CSS 旁边，CSS 里写相对路径即可；安装后会在运行时内联成 data URI。</li>
+  <li>压缩方式支持 stored 与 deflate，也就是 Windows 右键「压缩到 zip」、macOS <span class="mono">zip -r</span>、7-Zip 默认设置都能直接用。</li>
+  <li>加密 zip、分卷 zip、zip64 不支持。</li>
+</ul>
+
+<h3>上限</h3>
+<table class="tbl">
+  <tbody>
+    <tr><td>zip 文件</td><td>12 MB</td></tr>
+    <tr><td>条目数</td><td>300 个</td></tr>
+    <tr><td>解压后总量</td><td>40 MB</td></tr>
+    <tr><td>单个文件</td><td>12 MB</td></tr>
+    <tr><td>CSS</td><td>512 KB</td></tr>
+    <tr><td>内联图片 / 字体</td><td>单个 3 MB</td></tr>
+  </tbody>
+</table>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#e01"><small>← 上一节</small><b>为什么是 CSS 包</b></a><a class="pg next" href="#e03"><small>下一节 →</small><b>变量与选择器</b></a></div>
+</section>
+
+<section class="doc-sec" id="e03" data-title="变量与选择器">
+<h2><span class="num">03</span>变量与选择器</h2>
+<p class="chapo">先改变量，再改结构；能只动颜色就不要重排布局。</p>
+
+<h3>稳定的变量</h3>
+<table class="tbl">
+  <tbody>
+    <tr><td><span class="mono">--accent</span></td><td>强调色。进度条、选中态、开关都用它。</td></tr>
+    <tr><td><span class="mono">--bg-blur</span></td><td>背景图模糊半径，默认 50px。</td></tr>
+    <tr><td><span class="mono">--bg-dark</span></td><td>黑色遮罩透明度，0–1。</td></tr>
+    <tr><td><span class="mono">--bg-bright</span></td><td>封面亮度自适应系数，0.48–1。</td></tr>
+    <tr><td><span class="mono">--current-bg</span></td><td>当前背景图，值是 <span class="mono">url("…")</span>。</td></tr>
+    <tr><td><span class="mono">--ui-scale</span></td><td>界面缩放系数，0.75–1.3。</td></tr>
+  </tbody>
+</table>
+
+<h3>可以依赖的结构</h3>
+<ul>
+  <li><span class="mono">html[data-theme-pack="midnight"]</span>：只在你的主题生效时命中，推荐所有规则都包在这层下面。</li>
+  <li><span class="mono">.app</span>、<span class="mono">.sidebar</span>、<span class="mono">.navbar</span>、<span class="mono">.card</span>、<span class="mono">.grid-list</span>、<span class="mono">.player-page</span> 是长期存在的骨架。</li>
+  <li><span class="mono">.frost</span> 是顶栏与详情页的毛玻璃层，改透明度就改这里。</li>
+  <li>歌词相关：<span class="mono">.lyric-line</span>、<span class="mono">.lyric-line.active</span>、<span class="mono">html[data-lyric-engine="amll"]</span>。</li>
+</ul>
+
+<h3>一份能跑的主题</h3>
+<div class="code"><pre>/* 全部规则都收在 data-theme-pack 下，避免影响别的主题 */
+html[data-theme-pack="midnight"] {
+  --accent: #9fb4cf;
+  --bg-blur: 64px;
+  --bg-dark: .34;
+}
+
+html[data-theme-pack="midnight"] .sidebar {
+  background: linear-gradient(180deg, rgba(12,16,26,.72), rgba(8,10,16,.9));
+  border-right-color: rgba(159,180,207,.14);
+}
+
+html[data-theme-pack="midnight"] .card {
+  background: rgba(18,24,38,.56);
+  border-color: rgba(159,180,207,.12);
+  border-radius: 14px;
+}
+
+html[data-theme-pack="midnight"] .lyric-line.active {
+  color: #dfe9f7;
+  text-shadow: 0 0 24px rgba(159,180,207,.28);
+}</pre></div>
+
+<p>CSS 里写 <span class="mono">background-image: url("texture.png")</span> 时，安装器会把 <span class="mono">texture.png</span> 读出来转成 base64 再塞回去；<span class="mono">http(s)://</span>、<span class="mono">//</span>、<span class="mono">/</span> 开头的地址保持原样，不会被改写。</p>
+
+<div class="note"><b>别做的事</b>：不要在主题里 <span class="mono">@import</span> 远程 CSS，也不要依赖具体歌曲的 DOM 顺序。类名会随版本调整，变量和 <span class="mono">data-*</span> 属性才是长期契约。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#e02"><small>← 上一节</small><b>包的结构</b></a><a class="pg next" href="#e04"><small>下一节 →</small><b>打包、安装与排错</b></a></div>
+</section>
+
+<section class="doc-sec" id="e04" data-title="打包、安装与排错">
+<h2><span class="num">04</span>打包、安装与排错</h2>
+<p class="chapo">把文件夹压成 zip，剩下的事管理器会做。</p>
+
+<h3>打包</h3>
+<div class="code"><pre># Windows PowerShell：在主题文件夹里执行
+Compress-Archive -Path theme.json,theme.css,cover.png -DestinationPath midnight.zip
+
+# macOS / Linux
+zip -r midnight.zip theme.json theme.css cover.png</pre></div>
+
+<h3>三条安装路径</h3>
+<ul>
+  <li><b>管理器安装</b>：我的 → 更多 → 主题包 → 安装 zip，选文件即可。</li>
+  <li><b>拖进去</b>：把 zip 拖到主题包窗口，松手就装。</li>
+  <li><b>丢文件夹</b>：放进安装目录的 <span class="mono">themes\</span>，下次打开管理器会自动解包；同名 zip 更新时间更晚时覆盖旧版本。</li>
+</ul>
+
+<h3>装到哪了</h3>
+<div class="code"><pre>Milayer\themes\                  ← 你放 zip 的地方（安装包旁边）
+%APPDATA%\com.yinxue.milayer\
+├─ themes\&lt;id&gt;\                  ← 解包后的运行副本
+└─ active-theme.txt              ← 当前主题 id，删掉即恢复默认</pre></div>
+
+<h3>常见错误</h3>
+<table class="tbl">
+  <tbody>
+    <tr><td>缺少 theme.json</td><td>zip 根目录（或唯一一层子目录）里要有 manifest，文件名必须完全一致。</td></tr>
+    <tr><td>主题包缺少 theme.css</td><td>manifest 的 <span class="mono">css</span> 指向的文件不存在；路径区分大小写。</td></tr>
+    <tr><td>不是有效的 zip</td><td>可能是分卷或加密压缩包，重新用普通 zip 压一次。</td></tr>
+    <tr><td>主题包太大</td><td>检查是否把 PSD、视频或整张专辑封面打包进来了。</td></tr>
+    <tr><td>应用后没变化</td><td>打开 DevTools 看 <span class="mono">&lt;style id="theme-pack-css"&gt;</span> 是否有内容；或确认 <span class="mono">active-theme.txt</span> 里是当前 id。</td></tr>
+    <tr><td>图片 404</td><td>CSS 里的相对路径是相对 CSS 文件本身，不是相对 zip 根目录。</td></tr>
+  </tbody>
+</table>
+
+<h3>调试</h3>
+<p>开发时可以直接改 <span class="mono">%APPDATA%\com.yinxue.milayer\themes\&lt;id&gt;\theme.css</span>，在播放器里按 <span class="mono">F12</span> 改样式、试颜色；满意后把改动抄回源文件重新打包。管理器里的「删除」会同时清掉运行副本和 <span class="mono">themes\</span> 里的同名 zip。</p>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#e03"><small>← 上一节</small><b>变量与选择器</b></a><a class="pg next" href="#e05"><small>下一节 →</small><b>边界与后续</b></a></div>
+</section>
+
+<section class="doc-sec" id="e05" data-title="边界与后续">
+<h2><span class="num">05</span>边界与后续</h2>
+<p class="chapo">CSS 不是沙箱，装主题和装软件一样需要信任。</p>
+
+<h3>安全边界</h3>
+<ul>
+  <li>主题不能执行 JS，但 CSS 仍可以通过 <span class="mono">url()</span> 发起远程请求，等于把你的 IP 暴露给样式里写的域名。只装信得过的包。</li>
+  <li>安装器会拒绝 <span class="mono">..</span>、绝对路径和盘符，文件只会落在该主题自己的缓存目录里。</li>
+  <li>主题可以隐藏界面元素、伪造按钮外观。它改不了播放逻辑，但可以让「删除」看起来像「关闭」——所以不要从不明来源下载主题。</li>
+  <li>升级播放器不会删除主题；如果新版本改了类名，旧主题可能只生效一半，按第 03 节的变量优先重写。</li>
+</ul>
+
+<h3>版本与兼容</h3>
+<table class="tbl">
+  <tbody>
+    <tr><td>manifest</td><td>当前 schema 为 1；新增字段会保持向后兼容，缺省值在 <span class="mono">theme.json</span> 解析处给出。</td></tr>
+    <tr><td>稳定契约</td><td><span class="mono">--accent</span> 等变量、<span class="mono">data-theme-pack</span>、<span class="mono">data-lyric-engine</span>、骨架类名。</td></tr>
+    <tr><td>可能变化</td><td>卡片内部结构、图标 SVG、动画类名；不要写过于具体的选择器链。</td></tr>
+  </tbody>
+</table>
+
+<h3>接下来</h3>
+<ul>
+  <li>主题包管理器已经在「我的 → 更多 → 主题包」，设置窗口的「外观 → 主题包」也能直达。</li>
+  <li>后续会补：主题预览缩略图自动截取、导入时校验 CSS 体积与远程请求提示、主题市场（只放经过审核的包）。</li>
+  <li>想把自己的主题列进官网，把 zip 和两张截图发到仓库 issue；通过后会放到文档的示例区。</li>
+</ul>
+
+<div class="note"><b>写主题的一条经验</b>：先把 <span class="mono">--accent</span>、<span class="mono">--bg-dark</span>、<span class="mono">--bg-blur</span> 调顺，再动卡片和歌词；大面积改布局通常撑不过两个版本。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#e04"><small>← 上一节</small><b>打包、安装与排错</b></a><a class="pg next" href="docs.html"><small>读完了</small><b>回到文档中心 →</b></a></div>
+</section>
+  </main>
+</div>
+<footer class="wrap"><div>Milayer · 开发文档 · 由 YinXue 维护</div>
+<div><a href="index.html">官网</a> · <a href="docs.html">文档中心</a> · <a href="https://github.com/YinXue427/YinXue-Milayer">主仓库</a> · <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop">桌面仓库</a></div></footer>
+<script src="docs-reader.js"></script>
+</body></html>
