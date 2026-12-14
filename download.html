@@ -113,38 +113,43 @@
 
   /* ===== 唱片 ===== */
   .deck{position:relative;display:grid;place-items:center}
-  .vinyl-stage{position:relative;width:min(400px,74vw);aspect-ratio:1;cursor:pointer;
-    transition:transform .6s var(--spring)}
-  .vinyl-stage:hover{transform:scale(1.018)}
-  .vinyl-stage:focus-visible{outline:2px solid rgba(199,204,255,.6);outline-offset:10px;border-radius:50%}
+  .vinyl-stage{position:relative;display:block;width:min(400px,74vw);aspect-ratio:1;border-radius:50%;
+    cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .5s var(--spring)}
+  .vinyl-stage:hover{transform:scale(1.015)}
+  .vinyl-stage:active{transform:scale(.995)}
+  .vinyl-stage:focus-visible{outline:2px solid rgba(199,204,255,.55);outline-offset:12px}
+  .platter{position:absolute;inset:-5%;border-radius:50%;
+    background:radial-gradient(circle at 50% 18%, #1a1a21 0%, #0c0c10 58%, #07070a 100%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), inset 0 0 0 10px rgba(255,255,255,.014),
+      inset 0 24px 60px rgba(255,255,255,.02), 0 34px 70px rgba(0,0,0,.6), 0 0 90px rgba(150,160,255,.05)}
   .vinyl{position:absolute;inset:0;border-radius:50%;
     background:
-      repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.022) 0 1px, rgba(255,255,255,0) 1px 4.5px),
-      radial-gradient(circle at 50% 42%, #17171c 0%, #0d0d11 58%, #08080b 100%);
-    box-shadow:inset 0 0 0 1px rgba(255,255,255,.09), inset 0 0 0 9px rgba(255,255,255,.012),
-      inset 0 0 90px rgba(0,0,0,.9), 0 48px 90px rgba(0,0,0,.7), 0 0 80px rgba(150,160,255,.05)}
-  .vinyl::before{content:"";position:absolute;inset:2%;border-radius:50%;
-    background:conic-gradient(from 30deg, rgba(255,255,255,.075), transparent 18%,
-      rgba(255,255,255,.028) 44%, transparent 64%, rgba(255,255,255,.06));
-    opacity:.7;mix-blend-mode:screen}
+      repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.03) 0 1px, rgba(255,255,255,0) 1px 3px),
+      repeating-radial-gradient(circle at 50% 50%, transparent 0 24px, rgba(255,255,255,.022) 24px 25px),
+      radial-gradient(circle at 50% 36%, #16161c 0%, #0c0c10 52%, #06060a 100%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.1), inset 0 0 0 7px rgba(255,255,255,.018),
+      inset 0 0 70px rgba(0,0,0,.85), 0 22px 50px rgba(0,0,0,.55)}
   .vinyl::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
-    background:radial-gradient(120% 92% at 26% 10%, rgba(255,255,255,.10), rgba(255,255,255,.02) 34%, transparent 46%)}
+    background:
+      conic-gradient(from 202deg at 50% 50%, transparent 0deg, rgba(255,255,255,.13) 13deg, transparent 40deg),
+      radial-gradient(90% 60% at 24% 6%, rgba(255,255,255,.12), rgba(255,255,255,.02) 38%, transparent 56%);
+    mix-blend-mode:screen;opacity:.9}
   .spin{position:absolute;inset:0;border-radius:50%;will-change:transform}
-  .label{position:absolute;left:50%;top:50%;width:32%;aspect-ratio:1;transform:translate(-50%,-50%);
-    border-radius:50%;background:radial-gradient(circle at 50% 28%, #262a44, #101120 74%);
-    display:grid;place-content:center;justify-items:center;gap:5px;
-    box-shadow:0 0 0 1px rgba(255,255,255,.1), inset 0 10px 34px rgba(0,0,0,.75);z-index:2}
-  .label span{position:absolute;left:0;right:0;text-align:center;font-size:7px;letter-spacing:.2em;
-    text-indent:.2em;color:rgba(255,255,255,.55);font-weight:600;white-space:nowrap}
-  .label .lt{top:15%}
-  .label .lb{bottom:15%;color:rgba(255,255,255,.42);font-size:6px}
-  .label::before{content:"";position:absolute;inset:6%;border-radius:50%;border:1px solid rgba(255,255,255,.07)}
-  .label::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;
-    border-radius:50%;background:#050506;box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.14)}
-  .needle{position:absolute;right:-1%;top:-12%;width:26%;pointer-events:none;z-index:3;
-    transform-origin:52% 9%;transform:rotate(-20deg);transition:transform 1.05s var(--spring);
+  .label{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);
+    border-radius:50%;background:radial-gradient(circle at 50% 26%, #f7f0e3, #e3d8c3 64%, #cec1a8 100%);
+    box-shadow:0 0 0 1px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.6), 0 3px 14px rgba(0,0,0,.35);
+    z-index:2;color:#151515}
+  .label::before{content:"";position:absolute;inset:9%;border-radius:50%;border:1px solid rgba(0,0,0,.16)}
+  .label span{position:absolute;left:0;right:0;text-align:center;white-space:nowrap}
+  .label .lt{top:17.5%;font-size:7px;font-weight:800;letter-spacing:.26em;text-indent:.26em;color:#141414}
+  .label .lm{bottom:17.5%;font-size:5.5px;font-weight:600;letter-spacing:.16em;text-indent:.16em;color:rgba(0,0,0,.55)}
+  .label .hole{left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;
+    background:#050506;box-shadow:inset 0 1px 2px #000, 0 0 0 1px rgba(0,0,0,.55), 0 0 0 2px rgba(255,255,255,.16)}
+  .needle{position:absolute;right:-1%;top:-12%;width:25%;pointer-events:none;z-index:3;
+    transform-origin:52% 9%;transform:rotate(-22deg);transition:transform 1.05s var(--spring);
     filter:drop-shadow(0 16px 20px rgba(0,0,0,.5))}
-  .deck.playing .needle{transform:rotate(13deg)}
+  .deck.playing .needle{transform:rotate(12deg)}
+
   .deck-cap{text-align:center;margin-top:26px;font-size:10.5px;letter-spacing:.18em;color:var(--muted-2);text-transform:uppercase}
   .now{display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 11px;border-radius:999px;
     border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:11px;color:var(--muted);
@@ -308,7 +313,7 @@
       <a href="docs.html">文档</a>
       <a href="download.html" class="on">下载</a>
     </div>
-    <a class="btn" href="index.html">回首页</a>
+    <a class="btn ghost" href="index.html">回首页</a>
     <button class="nav-toggle" id="navToggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="navPanel">
       <span></span><span></span>
     </button>
@@ -327,7 +332,7 @@
 <header class="wrap dl-hero">
   <div class="dl-copy">
     <div class="eyebrow up"><em aria-hidden="true"></em><span>download · side a</span></div>
-    <h1 class="up">挑一条音轨，<br>把它带回去。</h1>
+    <h1 class="up">下载 Milayer</h1>
     <p class="up">同一个播放器，四条拿法。国内直连最快，GitHub 是原版，Release 页里有便携版和旧版本，源码在最后一条。不用注册，不用等。</p>
     <div class="chips up">
       <span class="chip"><b>Windows 10 / 11</b> · x64</span>
@@ -345,14 +350,18 @@
   </div>
 
   <div class="deck up" id="deck">
-    <div class="vinyl-stage" id="vinylStage" role="button" tabindex="0" aria-label="点击唱片试听并转动">
-      <div class="vinyl"><div class="spin" id="spin">
-        <div class="label">
-          <span class="lt">MILAYER</span>
-          <span class="lb">2.79 · SIDE A</span>
-        </div>
-      </div></div>
-    </div>
+    <a class="vinyl-stage" id="vinylLink" href="https://milayer.kesug.com/Milayer_2.79.0_x64-setup.zip" download="Milayer_2.79.0_x64-setup.zip" aria-label="点击唱片，下载 Milayer 2.79.0 安装包">
+      <span class="platter" aria-hidden="true"></span>
+      <span class="vinyl" aria-hidden="true">
+        <span class="spin" id="spin">
+          <span class="label">
+            <span class="lt">MILAYER</span>
+            <span class="lm">SIDE A · 33⅓</span>
+            <span class="hole"></span>
+          </span>
+        </span>
+      </span>
+    </a>
     <svg class="needle" viewBox="0 0 120 320" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="nArm" x1="0" y1="0" x2=".8" y2="1">
@@ -369,17 +378,17 @@
       <ellipse cx="60" cy="42" rx="15" ry="14" fill="#0d0d12" stroke="rgba(255,255,255,.14)" stroke-width="1.2"/>
       <ellipse cx="60" cy="42" rx="5.5" ry="5" fill="#4a4a56"/>
       <rect x="10" y="24" width="26" height="14" rx="7" fill="#23232b" stroke="rgba(255,255,255,.16)" stroke-width="1.2" transform="rotate(-28 23 31)"/>
-      <path d="M60 64 C69 132 65 198 59 256" stroke="url(#nArm)" stroke-width="6" stroke-linecap="round"/>
+      <path d="M60 64 C69 132 65 198 59 256" stroke="url(#nArm)" stroke-width="5.2" stroke-linecap="round"/>
       <path d="M58.5 70 C66 136 62.5 198 57 252" stroke="rgba(255,255,255,.35)" stroke-width="1.2" stroke-linecap="round"/>
       <g transform="rotate(11 58 266)">
-        <rect x="32" y="256" width="52" height="13" rx="5" fill="url(#nHead)" stroke="rgba(0,0,0,.35)" stroke-width="1"/>
-        <rect x="40" y="259" width="26" height="3" rx="1.5" fill="rgba(0,0,0,.22)"/>
+        <rect x="35" y="257" width="46" height="11" rx="4" fill="url(#nHead)" stroke="rgba(0,0,0,.35)" stroke-width="1"/>
+        <rect x="42" y="260" width="22" height="2.6" rx="1.3" fill="rgba(0,0,0,.22)"/>
       </g>
-      <path d="M46 270 L41 292" stroke="#e6e6ef" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M47 269 L42 290" stroke="#e6e6ef" stroke-width="2.6" stroke-linecap="round"/>
       <circle cx="40" cy="294" r="2.2" fill="#fff" opacity=".9"/>
     </svg>
     <div class="deck-cap">side a · 33⅓ rpm · milayer 2.79.0</div>
-    <div class="now"><span class="eq"><i></i><i></i><i></i><i></i></span><span id="nowText">待机 · 点击唱片</span></div>
+    <div class="now"><span class="eq"><i></i><i></i><i></i><i></i></span><span id="nowText">点击唱片，开始下载</span></div>
     <button class="sound" id="soundBtn" type="button" aria-pressed="false">♪ 音效 关</button>
   </div>
 </header>
@@ -506,7 +515,7 @@
 
   /* 唱片转动 */
   var spin = document.getElementById('spin');
-  var stage = document.getElementById('vinylStage');
+  var stage = document.getElementById('vinylLink');
   var deck = document.getElementById('deck');
   var nowText = document.getElementById('nowText');
   var angle = 0, speed = 0, target = 0, last = performance.now(), hovering = false, playing = false;
@@ -526,15 +535,12 @@
   if (stage) {
     stage.addEventListener('pointerenter', function(){ hovering = true; });
     stage.addEventListener('pointerleave', function(){ hovering = false; });
-    stage.addEventListener('click', function(){ setPlaying(!playing); });
-    stage.addEventListener('keydown', function(e){
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
-    });
+    stage.addEventListener('click', function(){ startDownload('安装包 · zip'); });
   }
   function setPlaying(v){
     playing = v;
     deck.classList.toggle('playing', v);
-    if (nowText) nowText.textContent = v ? '正在播放 · Milayer Theme' : '待机 · 点击唱片';
+    if (nowText) nowText.textContent = v ? '正在下载 · Milayer 2.79.0' : '点击唱片，开始下载';
     if (v) playChord();
   }
 
@@ -587,14 +593,21 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ toast.classList.remove('on'); }, 2600);
   }
+  var thanksTimer = null;
+  function startDownload(label){
+    setPlaying(true);
+    showToast('开始下载 · ' + label);
+    clearTimeout(thanksTimer);
+    thanksTimer = setTimeout(function(){ showToast('感谢你的下载'); }, 1700);
+  }
   [].slice.call(document.querySelectorAll('.tr')).forEach(function(row){
     var i = parseInt(row.getAttribute('data-note') || '0', 10);
     row.addEventListener('pointerenter', function(){ playNote(i); });
     row.addEventListener('click', function(){
       var label = row.getAttribute('data-label') || '文件';
-      showToast('开始下载 · ' + label);
       playNote(i);
-      if (!playing) setPlaying(true);
+      if (row.classList.contains('ext')) { showToast('打开 · ' + label); }
+      else { startDownload(label); }
     });
   });
 
