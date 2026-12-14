@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>主题 CSS 参考 — Milayer 开发文档</title>
+<meta name="description" content="Milayer 主题 CSS 参考：每个界面的类名、默认样式、变量和改法，覆盖首页、播放页、歌词、迷你播放器、我的、设置与子窗口。">
+<meta name="theme-color" content="#050505">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://milayer.kesug.com/docs-theme-css.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="主题 CSS 参考 — Milayer 开发文档">
+<meta property="og:description" content="每个界面的类名、默认样式、变量和改法。">
+<meta property="og:url" content="https://milayer.kesug.com/docs-theme-css.html">
+<meta property="og:image" content="https://milayer.kesug.com/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="docs.css">
+<style>
+  /* 本页表格列多，固定列宽比自动分配更好读 */
+  .doc-sec .tbl{table-layout:fixed}
+  .doc-sec .tbl th:nth-child(1),.doc-sec .tbl td:nth-child(1){width:23%;white-space:normal;word-break:break-word}
+  .doc-sec .tbl th:nth-child(2),.doc-sec .tbl td:nth-child(2){width:43%}
+  .doc-sec .tbl th:nth-child(3),.doc-sec .tbl td:nth-child(3){width:34%}
+  @media (max-width:760px){
+    /* 三列表格在手机上改为堆叠，避免把 CSS 值拆成三四个字母一行 */
+    .doc-sec .tbl,.doc-sec .tbl tbody,.doc-sec .tbl tr,.doc-sec .tbl td,.doc-sec .tbl th{display:block;width:auto}
+    .doc-sec .tbl thead{display:none}
+    .doc-sec .tbl tr{padding:13px 0;border-bottom:1px solid rgba(255,255,255,.055)}
+    .doc-sec .tbl tr:hover td{background:none}
+    .doc-sec .tbl td{border:0;padding:2px 0;min-width:0;overflow-wrap:anywhere}
+    .doc-sec .tbl td:first-child{white-space:normal;color:#fff;font-size:12.5px;margin-bottom:3px}
+    .doc-sec .tbl td:nth-child(2)::before,.doc-sec .tbl td:nth-child(3)::before{
+      display:inline-block;margin-right:5px;font:10px var(--mono);letter-spacing:.06em;color:var(--muted-2)
+    }
+    .doc-sec .tbl td:nth-child(2)::before{content:"默认"}
+    .doc-sec .tbl td:nth-child(3)::before{content:"改法"}
+    .doc-sec .tbl td:nth-child(3){margin-top:4px;color:var(--muted-2)}
+  }
+</style>
+</head>
+<body><nav class="nav"><div class="wrap nav-inner"><a class="brand" href="index.html" aria-label="返回官网">
+<svg viewBox="0 0 512 512" aria-hidden="true">
+<defs><linearGradient id="b" x1="0" y1="0" x2=".28" y2="1"><stop offset="0" stop-color="#33333e"/><stop offset="1" stop-color="#0a0a0e"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9c9d2"/></linearGradient></defs>
+<rect width="512" height="512" rx="116" fill="url(#b)"/>
+<rect x="88" y="206" width="62" height="100" rx="31" fill="url(#w)" opacity=".46"/>
+<rect x="225" y="116" width="62" height="280" rx="31" fill="url(#w)"/>
+<rect x="362" y="168" width="62" height="176" rx="31" fill="url(#w)" opacity=".78"/>
+</svg><b>Milayer</b><i>Docs</i></a>
+<div class="nav-links">
+<a class="keep" href="docs.html">文档首页</a>
+<a class="" href="docs-frontend.html">前端</a><a class="" href="docs-backend.html">后端</a><a class="" href="docs-desktop.html">桌面端</a><a class="" href="docs-ext.html">扩展</a>
+<a class="keep" href="download.html">下载</a>
+</div></div></nav>
+<div class="wrap reader">
+  <aside class="side">
+    <div class="partno">APPENDIX A / MILAYER DOCS</div>
+    <h2>主题 CSS 参考</h2>
+    <div class="sub">9 节 · 每个界面的类名与改法</div>
+    <nav class="toc" id="toc">
+      <a href="#t01" data-t="t01"><i>01</i>读法与层叠规则</a>
+      <a href="#t02" data-t="t02"><i>02</i>全局变量与根节点</a>
+      <a href="#t03" data-t="t03"><i>03</i>窗口、背景、侧栏与顶栏</a>
+      <a href="#t04" data-t="t04"><i>04</i>首页、卡片与榜单</a>
+      <a href="#t05" data-t="t05"><i>05</i>播放页与歌词</a>
+      <a href="#t06" data-t="t06"><i>06</i>迷你播放器、队列与浮层</a>
+      <a href="#t07" data-t="t07"><i>07</i>我的、设置与桌面增强</a>
+      <a href="#t08" data-t="t08"><i>08</i>子窗口：设置、主题包、关于</a>
+      <a href="#t09" data-t="t09"><i>09</i>常见改法与排查</a>
+    </nav>
+    <div class="meta">最后更新：2026-12-15<br>对应版本 2.79.0（2.79-1211）</div>
+  </aside>
+  <main class="dmain">
+    <div class="readerbar"><span class="cnt" id="now">01</span><span>/ 09</span><div class="track"><div class="fill" id="pct"></div></div></div>
+
+<section class="doc-sec" id="t01" data-title="读法与层叠规则">
+<h2><span class="num">01</span>读法与层叠规则</h2>
+<p class="chapo">先理解 CSS 落在哪一层，再决定改哪个选择器。主题不是重新写一套界面。</p>
+
+<h3>注入位置</h3>
+<p>主题 CSS 由 <span class="mono">js1/theme.js</span> 写进页面最后创建的 <span class="mono">&lt;style id="theme-pack-css"&gt;</span>，同时给 <span class="mono">&lt;html&gt;</span> 加 <span class="mono">data-theme-pack="&lt;id&gt;"</span>。它在所有内置 <span class="mono">&lt;link&gt;</span> 之后，同等特异性下后者胜；但内置样式里带 <span class="mono">body</span>、<span class="mono">html.tauri</span> 或 <span class="mono">!important</span> 的规则仍然更强。</p>
+
+<div class="code"><pre>/* 推荐：所有规则都收在自己的主题 id 下，卸载时自动失效 */
+html[data-theme-pack="midnight"] {
+  --accent: #a9c1dd;
+  --bg-dark: .38;
+}
+
+html[data-theme-pack="midnight"] .card {
+  border-radius: 12px;
+}</pre></div>
+
+<h3>特异性顺序</h3>
+<table class="tbl">
+  <thead><tr><th>层级</th><th>写法</th><th>什么时候用</th></tr></thead>
+  <tbody>
+    <tr><td>变量</td><td><span class="mono">--accent: #fff;</span></td><td>只改颜色、模糊、圆角这类可继承值，优先用变量。</td></tr>
+    <tr><td>基础类</td><td><span class="mono">.card { … }</span></td><td>改组件默认外观，影响所有卡片。</td></tr>
+    <tr><td>状态类</td><td><span class="mono">.card:hover</span>、<span class="mono">.lyric-line.active</span></td><td>只改交互态，别把默认态一起改掉。</td></tr>
+    <tr><td>主题前缀</td><td><span class="mono">html[data-theme-pack="id"] .card</span></td><td>推荐。比内置单类高一个属性选择器，稳定覆盖。</td></tr>
+    <tr><td>强制覆盖</td><td><span class="mono">… { color: #fff !important; }</span></td><td>只用于压内联样式或 JS 写入的变量，能不用就不用。</td></tr>
+  </tbody>
+</table>
+
+<h3>调试顺序</h3>
+<ol>
+  <li>播放器里按 <span class="mono">F12</span>，Elements 选中元素，看 Computed 面板最终生效的颜色和圆角。</li>
+  <li>在 Styles 面板底部找到 <span class="mono">style#theme-pack-css</span>，直接改数值；满意后再抄回主题文件。</li>
+  <li>改完刷新，确认没有别的规则把它压回去；把窗口缩到 1024 宽再看一遍。</li>
+  <li>只改 CSS 文件时，重新应用主题或重启播放器即可；改了 <span class="mono">theme.json</span> 需要重新打包安装。</li>
+</ol>
+
+<div class="note"><b>不要做的事</b>：不要在主题里写 <span class="mono">@import</span> 拉远程字体或样式，既慢又会被当成远程请求；不要重排 <span class="mono">#app</span> 的层级；不要用 <span class="mono">*</span> 加 <span class="mono">!important</span> 一把梭。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="docs-ext.html#e03"><small>← 上一站</small><b>扩展文档</b></a><a class="pg next" href="#t02"><small>下一节 →</small><b>全局变量与根节点</b></a></div>
+</section>
+
+<section class="doc-sec" id="t02" data-title="全局变量与根节点">
+<h2><span class="num">02</span>全局变量与根节点</h2>
+<p class="chapo">90% 的主题只需要改这一张表。变量定义在 :root，主题里覆盖同名变量即可。</p>
+
+<h3>颜色与背景</h3>
+<table class="tbl">
+  <thead><tr><th>变量</th><th>默认值</th><th>作用 / 改法</th></tr></thead>
+  <tbody>
+    <tr><td>--accent</td><td><span class="mono">#ffffff</span></td><td>强调色。播放键、进度、选中态、歌词高亮、开关全用它。深色主题建议用低饱和浅色。</td></tr>
+    <tr><td>--bg</td><td><span class="mono">#050505</span></td><td>最底层底色。改深灰会整体变亮。</td></tr>
+    <tr><td>--panel</td><td><span class="mono">#141418</span></td><td>面板底色，队列抽屉、输入框会用到。</td></tr>
+    <tr><td>--panel2</td><td><span class="mono">#1d1d23</span></td><td>卡片封面兜底、播放器封面兜底。</td></tr>
+    <tr><td>--line</td><td><span class="mono">rgba(255,255,255,.07)</span></td><td>分割线、卡片内描边。</td></tr>
+    <tr><td>--text</td><td><span class="mono">#ffffff</span></td><td>主文字。不要改成纯灰，很多标题靠对比度撑层次。</td></tr>
+    <tr><td>--muted</td><td><span class="mono">#a3a3ad</span></td><td>次要文字、歌手名、说明。</td></tr>
+    <tr><td>--bg-blur</td><td><span class="mono">50px</span></td><td>背景封面模糊半径，运行时由设置写入。</td></tr>
+    <tr><td>--bg-dark</td><td><span class="mono">0.25</span></td><td>背景压暗层透明度，0–1，越大越暗。</td></tr>
+    <tr><td>--bg-bright</td><td><span class="mono">1</span></td><td>背景亮度。不是手动滑块，由封面平均亮度自动压到 0.48–1。</td></tr>
+    <tr><td>--current-bg</td><td>渐变</td><td>没有封面时的默认背景图，可换成自己的渐变。</td></tr>
+  </tbody>
+</table>
+
+<h3>歌词与动效</h3>
+<table class="tbl">
+  <thead><tr><th>变量</th><th>默认值</th><th>作用</th></tr></thead>
+  <tbody>
+    <tr><td>--lyric-size</td><td><span class="mono">clamp(20px,2.5vw,32px)</span></td><td>早期变量，目前组件不再引用；实际字号是 <span class="mono">--lc-size</span>，保留只为兼容旧主题。</td></tr>
+    <tr><td>--lyric-spacing</td><td><span class="mono">1.5</span></td><td>同上，早期行距变量；实际行距是 <span class="mono">--lc-gap</span>。</td></tr>
+    <tr><td>--la-size</td><td><span class="mono">32px</span></td><td>AMLL 歌词字号，由设置面板写入。</td></tr>
+    <tr><td>--la-gap</td><td><span class="mono">1.4</span></td><td>AMLL 行距倍数。</td></tr>
+    <tr><td>--spring</td><td><span class="mono">cubic-bezier(.34,1.56,.64,1)</span></td><td>通用回弹曲线，卡片、按钮用。</td></tr>
+    <tr><td>--spring-snappy</td><td><span class="mono">linear(…)</span></td><td>弹簧位移，短距离交互。</td></tr>
+    <tr><td>--spring-drawer</td><td><span class="mono">linear(…)</span></td><td>抽屉、迷你条。</td></tr>
+    <tr><td>--spring-smooth</td><td><span class="mono">linear(…)</span></td><td>页面级切换，零过冲。</td></tr>
+  </tbody>
+</table>
+
+<h3>根节点默认样式</h3>
+<div class="code"><pre>html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 桌面版无边框窗口的圆角裁切，来自 css/desktop.css */
+html.tauri body { clip-path: inset(0 round 22px); }</pre></div>
+
+<p>桌面窗口的圆角由 <span class="mono">html.tauri body</span> 的 <span class="mono">clip-path</span> 控制；想改窗口圆角，改这里的 <span class="mono">22px</span>，不要改 <span class="mono">.app</span>。</p>
+
+<div class="note"><b>manifest 的 accent 会盖住 CSS</b>：<span class="mono">theme.json</span> 里如果写了 <span class="mono">"accent"</span>，启动时会把它写成 <span class="mono">&lt;html style="--accent: …"&gt;</span> 的内联变量，优先级高于主题 CSS。想让 CSS 里的 <span class="mono">--accent</span> 生效，就不要在 manifest 写 accent，或者在规则里用 <span class="mono">!important</span>。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#t01"><small>← 上一节</small><b>读法与层叠规则</b></a><a class="pg next" href="#t03"><small>下一节 →</small><b>窗口、背景、侧栏与顶栏</b></a></div>
+</section>
+
+<section class="doc-sec" id="t03" data-title="窗口、背景、侧栏与顶栏">
+<h2><span class="num">03</span>窗口、背景、侧栏与顶栏</h2>
+<p class="chapo">这一层决定“整张图”的气质：背景多亮、侧栏多宽、顶栏是胶囊还是纯文字。</p>
+
+<h3>背景层</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.app</td><td><span class="mono">position:fixed; inset:0; overflow:hidden</span></td><td>整个应用容器。不要改定位，只在这里加背景色或纹理。</td></tr>
+    <tr><td>.bg-layer</td><td><span class="mono">inset:-100px; filter: blur(var(--bg-blur)) saturate(1.4) brightness(var(--bg-bright)); opacity:.6</span></td><td>封面背景。想更清楚就把 <span class="mono">opacity</span> 提到 .8，想更暗就加 <span class="mono">brightness(.8)</span>。</td></tr>
+    <tr><td>#fluidBg</td><td><span class="mono">inset:0; opacity:0</span></td><td>流体背景画布，JS 控制透明度；主题里可以强制显示纯色。</td></tr>
+    <tr><td>.bg-overlay</td><td><span class="mono">rgba(5,5,5,var(--bg-dark))</span></td><td>压暗层。值越大越沉，歌词对比度越高。</td></tr>
+    <tr><td>.frost</td><td><span class="mono">height:108px; z-index:3</span></td><td>顶部毛玻璃容器，下面 8 条 <span class="mono">.frost-step</span> 做渐变模糊。想彻底关掉模糊，给 <span class="mono">.frost-step{backdrop-filter:none}</span>。</td></tr>
+    <tr><td>.frost-blur / .frost-tint</td><td><span class="mono">backdrop-filter: blur(34px) saturate(1.18)</span></td><td>模糊与染色分开两层；改颜色改 <span class="mono">.frost-tint</span> 的背景。</td></tr>
+  </tbody>
+</table>
+
+<h3>侧栏</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>body.sb-side</td><td><span class="mono">--sb-w:236px</span></td><td>宽屏侧栏模式；改这个变量就能改宽度，折叠态是 <span class="mono">body.sb-mini</span>（76px）。</td></tr>
+    <tr><td>.sidebar</td><td><span class="mono">position:fixed; width:var(--sb-w); background:transparent</span></td><td>侧栏本身透明，透出同一张背景。想要实底就给它 <span class="mono">background:rgba(10,10,12,.72)</span>。</td></tr>
+    <tr><td>.sb-brand-name</td><td><span class="mono">16.5px/680</span></td><td>左上角用户名。可以改字重、字号，别改结构。</td></tr>
+    <tr><td>.sb-nav-item</td><td><span class="mono">height:48px; border-radius:24px; color:rgba(255,255,255,.78)</span></td><td>主页/随心听/搜索/我的。想改胶囊选中态，改下面的 <span class="mono">.active</span>。</td></tr>
+    <tr><td>.sb-nav-item.active</td><td><span class="mono">background:var(--accent); color:#000</span></td><td>换选中态风格：改成 <span class="mono">background:rgba(255,255,255,.14)</span> 就是 M3 的 tonal 效果。</td></tr>
+    <tr><td>.sb-section-title</td><td><span class="mono">11.5px; letter-spacing:.06em; rgba(255,255,255,.56)</span></td><td>“收藏的歌单 / 我的歌单”标题。</td></tr>
+    <tr><td>.sb-pl</td><td><span class="mono">display:flex; gap:10px; padding:6px 8px; border-radius:10px</span></td><td>歌单行。封面是 <span class="mono">.sb-pl-cover</span>（32×32，圆角 8）。</td></tr>
+    <tr><td>.sb-account</td><td><span class="mono">border-top:1px solid var(--line)</span></td><td>底部账号区。</td></tr>
+  </tbody>
+</table>
+
+<h3>顶栏</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.navbar</td><td><span class="mono">height:80px; padding:0 40px; background:transparent</span></td><td>主页面顶栏。桌面版右侧会自动让出 134px 给窗口三键。</td></tr>
+    <tr><td>.nav-center</td><td><span class="mono">padding:6px; border-radius:100px; background:rgba(255,255,255,.06)</span></td><td>顶部胶囊。想改成下划线 tab，把背景和圆角去掉，给 <span class="mono">.nav-indicator</span> 改成 2px 高。</td></tr>
+    <tr><td>.nav-tab</td><td><span class="mono">padding:10px 22px; font-size:14px; font-weight:600</span></td><td>四个主 tab。</td></tr>
+    <tr><td>.nav-indicator</td><td><span class="mono">background:var(--accent); border-radius:100px</span></td><td>滑块。位置和宽度由 JS 写 transform/width，主题不要动这两项。</td></tr>
+    <tr><td>.nav-right .btn</td><td><span class="mono">height:40px; border-radius:20px</span></td><td>登录/导入按钮，已经是 M3 胶囊；改高度要同步改 padding。</td></tr>
+  </tbody>
+</table>
+
+<div class="code"><pre>/* 例：把侧栏选中态从纯白胶囊换成 M3 tonal */
+html[data-theme-pack="midnight"] .sb-nav-item.active {
+  background: rgba(169, 193, 221, .18);
+  color: #dbe7f5;
+}
+
+/* 例：顶栏改成细下划线 */
+html[data-theme-pack="midnight"] .nav-center {
+  background: transparent; border: 0; padding: 0; gap: 22px;
+}
+html[data-theme-pack="midnight"] .nav-indicator {
+  height: 2px !important; top: auto !important; bottom: 0 !important;
+  border-radius: 2px;
+}</pre></div>
+
+<div class="note"><b>状态类</b>：<span class="mono">body.sb-top</span> 是顶部导航模式，<span class="mono">body.sb-mini</span> 是折叠侧栏。写选择器时先看 <span class="mono">&lt;body class="…"&gt;</span>，不要假定只有一种布局。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#t02"><small>← 上一节</small><b>全局变量与根节点</b></a><a class="pg next" href="#t04"><small>下一节 →</small><b>首页、卡片与榜单</b></a></div>
+</section>
+
+<section class="doc-sec" id="t04" data-title="首页、卡片与榜单">
+<h2><span class="num">04</span>首页、卡片与榜单</h2>
+<p class="chapo">首页由 hero、若干个 section 和网格卡片组成。卡片是主题最容易出差异的地方。</p>
+
+<h3>Hero 与分组</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.hero-section</td><td><span class="mono">display:flex; justify-content:space-between; margin-bottom:50px</span></td><td>顶部问候区。改间距改这里，不要改父级 padding。</td></tr>
+    <tr><td>.meta-line</td><td><span class="mono">14px/600; letter-spacing:.15em; text-transform:uppercase</span></td><td>“FROM BEIJING · WELCOME” 那行。想弱化就降到 12px、字距 .08em。</td></tr>
+    <tr><td>.main-line</td><td><span class="mono">38px/800; letter-spacing:-.02em</span></td><td>主标题。M3 主题可以改成 32px/500。</td></tr>
+    <tr><td>.resume-card</td><td><span class="mono">width:320px; padding:12px; border-radius:20px; backdrop-filter:blur(24px)</span></td><td>继续播放卡。想去玻璃感，把 <span class="mono">backdrop-filter:none; background:rgba(255,255,255,.06)</span>。</td></tr>
+    <tr><td>.section-block</td><td><span class="mono">margin-bottom:60px</span></td><td>首页每个横向区块。改紧凑就 36–40px。</td></tr>
+    <tr><td>.section-head h2</td><td><span class="mono">24px/800</span></td><td>区块标题；下面 <span class="mono">.head-sub</span> 是 13px 灰字。</td></tr>
+  </tbody>
+</table>
+
+<h3>卡片</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.grid-list</td><td><span class="mono">display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:24px</span></td><td>改卡片最小宽度和间距。改 140px 会一行多两张，文字更容易挤。</td></tr>
+    <tr><td>.card</td><td><span class="mono">aspect-ratio:1/1; border-radius:20px; background:var(--panel2); box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)</span></td><td>封面卡。想改 16:9 就把 <span class="mono">aspect-ratio</span> 改掉，同时把 <span class="mono">.card-cover</span> 的圆角对齐。</td></tr>
+    <tr><td>.card-cover</td><td><span class="mono">position:absolute; inset:0; border-radius:20px; background:center/cover</span></td><td>封面图。加 <span class="mono">filter:saturate(.85)</span> 可以统一色调。</td></tr>
+    <tr><td>.card-gradient</td><td><span class="mono">linear-gradient(to top, rgba(0,0,0,.95), transparent 75%)</span></td><td>底部压暗。文字看不清就加深，不要给标题加描边。</td></tr>
+    <tr><td>.card-info</td><td><span class="mono">left:16px; right:16px; bottom:16px</span></td><td>标题和歌手容器。</td></tr>
+    <tr><td>.card-title</td><td><span class="mono">16px/700; text-shadow:0 2px 6px rgba(0,0,0,.8)</span></td><td>歌名/歌单名。M3 风可以降成 15px/600。</td></tr>
+    <tr><td>.card-artist</td><td><span class="mono">12.5px; rgba(255,255,255,.7)</span></td><td>副标题。</td></tr>
+    <tr><td>.card-duration</td><td><span class="mono">11.5px; padding:1px 6px; border-radius:7px; backdrop-filter:blur(6px)</span></td><td>右下角时长。</td></tr>
+    <tr><td>.play-overlay</td><td><span class="mono">56px 圆; rgba(255,255,255,.30); opacity:0</span></td><td>hover 出现的播放键。想常显就 <span class="mono">opacity:1</span>，再把 <span class="mono">.card:hover</span> 的位移去掉。</td></tr>
+    <tr><td>.card-acts</td><td><span class="mono">top:14px; right:14px; opacity:0</span></td><td>收藏/更多按钮容器，hover 才出现。</td></tr>
+    <tr><td>.grid-list.mode-list .card</td><td><span class="mono">height:68px; border-radius:12px; background:transparent</span></td><td>列表模式。改行高、封面 48×48，都在这个作用域下。</td></tr>
+  </tbody>
+</table>
+
+<div class="code"><pre>/* 例：卡片改成 16:9 电影感 */
+html[data-theme-pack="midnight"] .card {
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+}
+html[data-theme-pack="midnight"] .card-cover,
+html[data-theme-pack="midnight"] .card-gradient {
+  border-radius: 14px;
+}
+html[data-theme-pack="midnight"] .grid-list {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 18px;
+}</pre></div>
+
+<p>卡片标题的省略依赖 <span class="mono">white-space:nowrap; overflow:hidden; text-overflow:ellipsis</span>，改宽度时不要把这三点拆掉，否则长歌名会撑破卡片。</p>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#t03"><small>← 上一节</small><b>窗口、背景、侧栏与顶栏</b></a><a class="pg next" href="#t05"><small>下一节 →</small><b>播放页与歌词</b></a></div>
+</section>
+
+<section class="doc-sec" id="t05" data-title="播放页与歌词">
+<h2><span class="num">05</span>播放页与歌词</h2>
+<p class="chapo">播放页分左右两栏：左边封面与进度，右边歌词。两套歌词引擎的类名不一样。</p>
+
+<h3>播放页骨架</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.p-body</td><td><span class="mono">display:grid; grid-template-columns:1fr 1fr; max-width:1500px</span></td><td>左右分栏。想 4:6 就改 <span class="mono">1.1fr .9fr</span> 之类；窄屏已有媒体查询接管。</td></tr>
+    <tr><td>.p-left</td><td><span class="mono">padding:0 40px; align-items:center</span></td><td>左侧容器。</td></tr>
+    <tr><td>.cover-card</td><td><span class="mono">width:clamp(200px,22vw,320px); border-radius:20px; transform:rotateY(6deg) rotateX(2deg)</span></td><td>封面卡。想完全平面：<span class="mono">transform:none</span>，并去掉 hover 位移。</td></tr>
+    <tr><td>.cover-img</td><td><span class="mono">position:absolute; inset:0; background:center/cover</span></td><td>封面图本身。</td></tr>
+    <tr><td>.side-name</td><td><span class="mono">24px/700</span></td><td>歌名。</td></tr>
+    <tr><td>.side-artist</td><td><span class="mono">14px; rgba(255,255,255,.8)</span></td><td>歌手。</td></tr>
+    <tr><td>.side-progress</td><td><span class="mono">max-width:300px; margin-top:32px</span></td><td>进度条容器。</td></tr>
+    <tr><td>.bar</td><td><span class="mono">height:4px; background:rgba(255,255,255,.15); border-radius:4px</span></td><td>轨道。hover 会变 6px。</td></tr>
+    <tr><td>.bar-fill</td><td><span class="mono">background:var(--accent)</span></td><td>已播段。桌面版这里是一条正弦波，类名相同。</td></tr>
+    <tr><td>.bar-dot</td><td><span class="mono">14px 白圆; hover 才显示</span></td><td>播放头。</td></tr>
+    <tr><td>.play-big</td><td><span class="mono">56px 圆; background:var(--accent); color:#000</span></td><td>大播放键。</td></tr>
+    <tr><td>.side-controls .icon-btn</td><td><span class="mono">36px; rgba(255,255,255,.7)</span></td><td>上一首/下一首/喜欢/音量一排。</td></tr>
+  </tbody>
+</table>
+
+<h3>经典歌词</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.p-right</td><td><span class="mono">padding-left:24px; perspective:1000px; mask-image:linear-gradient(180deg,transparent,#000 15%,#000 85%,transparent)</span></td><td>右侧歌词区。关掉上下渐隐就删 <span class="mono">mask-image</span>。</td></tr>
+    <tr><td>body.no-3d .p-right</td><td><span class="mono">perspective:none</span></td><td>设置里关 3D 时自动加，主题不用重复写。</td></tr>
+    <tr><td>.lyric-3d</td><td><span class="mono">transform:rotateY(-25deg) rotateX(1deg)</span></td><td>整块歌词的 3D 角度。想轻微一点改成 -10deg。</td></tr>
+    <tr><td>.lyric-inner</td><td><span class="mono">padding:40px 20px 40px 0</span></td><td>滚动容器，JS 会写 transform。</td></tr>
+    <tr><td>.lyric-line</td><td><span class="mono">font-size:var(--lc-size,32px); line-height:var(--lc-gap,1.5); padding:10px 0 10px 24px; color:rgba(255,255,255,.9)</span></td><td>单行歌词。改字重、字距、最大宽度都在这里。</td></tr>
+    <tr><td>.lyric-line::before</td><td><span class="mono">4px 竖条; background:var(--accent); scaleY(0)</span></td><td>当前行左侧竖条。不想要就 <span class="mono">display:none</span>。</td></tr>
+    <tr><td>.lyric-line.active</td><td><span class="mono">color:var(--accent); font-weight:800; transform:scale(1.05)</span></td><td>当前行。放大倍数可以用 <span class="mono">--lc-scale</span> 覆盖。</td></tr>
+    <tr><td>.lyric-trans</td><td><span class="mono">font-size:.62em; color:rgba(255,255,255,.45)</span></td><td>翻译行。</td></tr>
+    <tr><td>body.lc-no-trans .lyric-trans</td><td><span class="mono">display:none</span></td><td>设置开关控制的类，主题不要自己隐藏翻译。</td></tr>
+    <tr><td>.lyric-line .char</td><td><span class="mono">background-image:linear-gradient(90deg,var(--accent) var(--p1), rgba(255,255,255,.3) var(--p2))</span></td><td>逐字擦除。渐变由 JS 写 <span class="mono">--p1/--p2</span>，只改未唱颜色即可。</td></tr>
+    <tr><td>.char.singing / .char.sung</td><td><span class="mono">transform:scale(1.1); text-shadow</span></td><td>正在唱/已唱的单字状态，可以把 scale 降到 1.04 更克制。</td></tr>
+    <tr><td>.breath-anim</td><td><span class="mono">三个 10px 圆点; background:var(--accent)</span></td><td>前奏呼吸点；AMLL 模式下自动隐藏。</td></tr>
+  </tbody>
+</table>
+
+<h3>AMLL 歌词</h3>
+<p>AMLL 的 DOM 由库生成，类名带 <span class="mono">FmKaba_</span> 前缀，不要直接改这些哈希类；本项目在 <span class="mono">css/amll.css</span> 里加了一层适配类，主题只改适配层。</p>
+<table class="tbl">
+  <thead><tr><th>选择器 / 变量</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.amll-host</td><td><span class="mono">position:absolute; inset:0 0 0 43px</span></td><td>AMLL 的容器。左边距就是歌词起始位置。</td></tr>
+    <tr><td>.amll-in-yxm</td><td><span class="mono">--amll-lp-font-size:var(--la-size,32px); font-weight:600</span></td><td>适配层。改字号/字重/字距都在这里。</td></tr>
+    <tr><td>--amll-lp-color</td><td><span class="mono">#fff</span></td><td>歌词主色。</td></tr>
+    <tr><td>--amll-lp-hover-bg-color</td><td><span class="mono">rgba(255,255,255,.05)</span></td><td>鼠标悬停行的底色。</td></tr>
+    <tr><td>--amll-lp-line-width-aspect</td><td><span class="mono">1</span></td><td>行宽比例。小于 1 会整块缩进，不推荐。</td></tr>
+    <tr><td>body.la-no-trans / .la-no-roman</td><td><span class="mono">display:none</span></td><td>隐藏翻译/音译，由设置写入。</td></tr>
+    <tr><td>body.la-align-center</td><td><span class="mono">居中</span></td><td>居中模式；对唱行仍保持右对齐。</td></tr>
+    <tr><td>html[data-lyric-engine="amll"]</td><td>—</td><td>当前使用 AMLL 时挂上，用来只针对 AMLL 写规则。</td></tr>
+  </tbody>
+</table>
+
+<div class="code"><pre>/* 例：AMLL 更小、更松、低饱和 */
+html[data-theme-pack="midnight"] .amll-in-yxm {
+  --la-size: 28px;
+  --la-gap: 1.6;
+  --amll-lp-color: #dfe8f4;
+}
+html[data-theme-pack="midnight"] .amll-in-yxm [class*="lyricMainLine"] {
+  font-weight: 550;
+  letter-spacing: .02em;
+}
+
+/* 例：经典歌词不要放大和竖条 */
+html[data-theme-pack="midnight"] .lyric-line.active { transform: none; font-weight: 700; }
+html[data-theme-pack="midnight"] .lyric-line::before { display: none; }</pre></div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#t04"><small>← 上一节</small><b>首页、卡片与榜单</b></a><a class="pg next" href="#t06"><small>下一节 →</small><b>迷你播放器、队列与浮层</b></a></div>
+</section>
+
+<section class="doc-sec" id="t06" data-title="迷你播放器、队列与浮层">
+<h2><span class="num">06</span>迷你播放器、队列与浮层</h2>
+<p class="chapo">这一层是“离开播放页之后”的界面：底部迷你条、队列抽屉、各种遮罩。</p>
+
+<h3>迷你播放器</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.mini</td><td><span class="mono">height:72px; max-width:900px; bottom:24px; border-radius:24px; background:rgba(30,30,35,.6); backdrop-filter:blur(40px)</span></td><td>底部胶囊。想变方一点：圆角 16；想不透明：把背景 alpha 提到 .9 并删模糊。</td></tr>
+    <tr><td>.mini.show</td><td><span class="mono">transform:translate(-50%,0); opacity:1</span></td><td>显示态，由 JS 切换；不要手动改 transform 的 X 值。</td></tr>
+    <tr><td>.mini-cover</td><td><span class="mono">48×48; border-radius:12px</span></td><td>封面缩略图。</td></tr>
+    <tr><td>.mini-name</td><td><span class="mono">15px/600</span></td><td>歌名。</td></tr>
+    <tr><td>.mini-artist</td><td><span class="mono">13px; rgba(255,255,255,.6)</span></td><td>歌手。</td></tr>
+    <tr><td>#miniPlay</td><td><span class="mono">40px 圆; background:var(--accent)</span></td><td>播放键；hover 有涟漪。</td></tr>
+  </tbody>
+</table>
+
+<h3>队列抽屉</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.queue-mask</td><td><span class="mono">fixed; inset:0; background:rgba(0,0,0,.5); backdrop-filter:blur(8px)</span></td><td>遮罩。桌面版打开时窗口三键会隐藏。</td></tr>
+    <tr><td>.queue-drawer</td><td><span class="mono">width:440px; background:rgba(20,20,25,.985); border-left:1px solid var(--line)</span></td><td>右侧抽屉。窄屏会自动全宽。</td></tr>
+    <tr><td>.queue-head</td><td><span class="mono">padding:24px; border-bottom:1px solid var(--line)</span></td><td>标题和清空按钮。</td></tr>
+    <tr><td>.queue-item</td><td><span class="mono">display:flex; gap:16px; padding:14px; border-radius:16px</span></td><td>单曲行。hover 背景 <span class="mono">rgba(255,255,255,.06)</span>。</td></tr>
+    <tr><td>.queue-item.on</td><td><span class="mono">background:rgba(255,255,255,.12)</span></td><td>当前播放；歌名会变成 <span class="mono">var(--accent)</span>。</td></tr>
+    <tr><td>.queue-item-cover</td><td><span class="mono">48×48; border-radius:12px</span></td><td>队列封面。</td></tr>
+    <tr><td>.queue-eq</td><td><span class="mono">22×28; 三根 3px 竖条; background:var(--accent)</span></td><td>播放中的均衡器动画。</td></tr>
+  </tbody>
+</table>
+
+<h3>浮层与动效</h3>
+<ul>
+  <li>所有浮层都挂 <span class="mono">position:fixed</span>，不要改成 <span class="mono">absolute</span>，否则滚动容器会裁掉它们。</li>
+  <li><span class="mono">body.switching</span>、<span class="mono">body.ui-moving</span> 是转场状态；主题不要给这些状态加新的位移动画，会和 JS 的 FLIP 冲突。</li>
+  <li>系统开启「减少动态效果」时，<span class="mono">@media (prefers-reduced-motion: reduce)</span> 会把大动画关掉；主题动效也要遵守。</li>
+</ul>
+
+<div class="code"><pre>/* 例：迷你条改成 M3 的实色 surface */
+html[data-theme-pack="midnight"] .mini {
+  height: 64px;
+  border-radius: 16px;
+  background: #1e2126;
+  border: 1px solid rgba(227,226,230,.08);
+  backdrop-filter: none;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+
+/* 例：队列抽屉收窄 */
+html[data-theme-pack="midnight"] .queue-drawer { width: 380px; border-left: 0; }</pre></div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#t05"><small>← 上一节</small><b>播放页与歌词</b></a><a class="pg next" href="#t07"><small>下一节 →</small><b>我的、设置与桌面增强</b></a></div>
+</section>
+
+<section class="doc-sec" id="t07" data-title="我的、设置与桌面增强">
+<h2><span class="num">07</span>我的、设置与桌面增强</h2>
+<p class="chapo">“我的”里有四个入口，设置和桌面增强是主窗口里的二级页；它们与播放器共用一套变量。</p>
+
+<h3>我的</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.my-tools</td><td><span class="mono">grid; repeat(2,1fr); gap:12px; max-width:840px</span></td><td>四个入口的网格。想单列就改 <span class="mono">1fr</span>。</td></tr>
+    <tr><td>.my-tool-row</td><td><span class="mono">padding:14px 16px; border-radius:18px; background:linear-gradient(160deg,rgba(255,255,255,.09),…)</span></td><td>入口卡。去掉渐变改成实色，会立刻变得不那么“AI”。</td></tr>
+    <tr><td>.my-tool-icon</td><td><span class="mono">36×36; border-radius:11px; background:rgba(255,255,255,.09)</span></td><td>左侧图标。</td></tr>
+    <tr><td>.my-tool-label</td><td><span class="mono">15px/650</span></td><td>标题。</td></tr>
+    <tr><td>.my-tool-sub</td><td><span class="mono">12.5px; var(--muted)</span></td><td>副标题。</td></tr>
+    <tr><td>.my-subview</td><td><span class="mono">fixed; inset:0; z-index:150; padding:0 5vw 8px</span></td><td>设置/关于/桌面的整页覆盖层。</td></tr>
+    <tr><td>.my-subview-head</td><td><span class="mono">height:60px; gap:14px</span></td><td>二级页顶栏。</td></tr>
+    <tr><td>.subview-back</td><td><span class="mono">48px 圆; rgba(255,255,255,.08)</span></td><td>返回键；桌面版只留箭头。</td></tr>
+  </tbody>
+</table>
+
+<h3>主窗口设置页</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.settings-layout</td><td><span class="mono">display:flex; gap:32px; max-width:1320px; height:calc(100vh - 170px)</span></td><td>左右两栏。新设置窗口已经不用这一套，但主窗口旧设置页仍保留。</td></tr>
+    <tr><td>.settings-cols</td><td><span class="mono">grid; 1fr 1fr; gap:0 40px</span></td><td>左栏内再分两列。窄屏会降成一列。</td></tr>
+    <tr><td>.section-title</td><td><span class="mono">16px/700; margin-top:8px</span></td><td>分组标题。</td></tr>
+    <tr><td>.setting-group</td><td><span class="mono">flex column; gap:11px</span></td><td>一组设置。</td></tr>
+    <tr><td>.setting-row</td><td><span class="mono">display:flex; justify-content:space-between; gap:16px</span></td><td>一行设置，左侧 label 右侧控件。</td></tr>
+    <tr><td>.setting-hint</td><td><span class="mono">12px; var(--muted)</span></td><td>说明文字。</td></tr>
+    <tr><td>.setting-slider</td><td><span class="mono">height:4px; background:rgba(255,255,255,.15)</span></td><td>旧设置页滑杆；新窗口用 <span class="mono">.slider</span> 和 <span class="mono">--p</span>。</td></tr>
+    <tr><td>.switch / .slider-sw</td><td><span class="mono">40×22; 选中 background:var(--accent)</span></td><td>主窗口开关；新子窗口是 52×32 的 M3 开关。</td></tr>
+    <tr><td>.bg-mode-group</td><td><span class="mono">padding:4px; border-radius:10px; background:rgba(255,255,255,.06)</span></td><td>背景模式四段。</td></tr>
+    <tr><td>.color-dot</td><td><span class="mono">28px 圆; active 有白边</span></td><td>主题色圆点。</td></tr>
+  </tbody>
+</table>
+
+<h3>桌面增强</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.desktop-page</td><td><span class="mono">padding:0 4px</span></td><td>桌面增强整页。</td></tr>
+    <tr><td>.dp-grid</td><td><span class="mono">grid; repeat(2,minmax(0,1fr)); gap:14px</span></td><td>六张卡。改单列在窄屏媒体查询里已经处理。</td></tr>
+    <tr><td>.dp-card</td><td><span class="mono">padding:16px 18px; border-radius:16px; border:1px solid var(--line); background:rgba(255,255,255,.04)</span></td><td>均衡器/任务栏歌词/本地库/离线/遥控/系统。</td></tr>
+    <tr><td>.dp-card.dp-wide</td><td><span class="mono">grid-column:1/-1</span></td><td>跨两列的大卡。</td></tr>
+    <tr><td>.dp-card-head h3</td><td><span class="mono">15px/650</span></td><td>卡片标题。</td></tr>
+    <tr><td>.dp-hint</td><td><span class="mono">12px; rgba(255,255,255,.42)</span></td><td>卡片说明。</td></tr>
+    <tr><td>.taskbar-preview</td><td><span class="mono">padding:10px 12px; border-radius:10px; background:rgba(0,0,0,.28)</span></td><td>任务栏歌词预览条。</td></tr>
+  </tbody>
+</table>
+
+<div class="code"><pre>/* 例：我的入口去渐变，改成 M3 实色卡 */
+html[data-theme-pack="midnight"] .my-tool-row {
+  background: #1e2126;
+  border-color: transparent;
+  border-radius: 16px;
+}
+html[data-theme-pack="midnight"] .my-tool-row:hover {
+  background: #25282d;
+  transform: none;
+}
+
+/* 例：桌面增强卡片更紧凑 */
+html[data-theme-pack="midnight"] .dp-card { padding: 14px 16px; border-radius: 14px; }
+html[data-theme-pack="midnight"] .dp-grid { gap: 10px; }</pre></div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#t06"><small>← 上一节</small><b>迷你播放器、队列与浮层</b></a><a class="pg next" href="#t08"><small>下一节 →</small><b>子窗口：设置、主题包、关于</b></a></div>
+</section>
+
+<section class="doc-sec" id="t08" data-title="子窗口：设置、主题包、关于">
+<h2><span class="num">08</span>子窗口：设置、主题包、关于</h2>
+<p class="chapo">这三个是无边框独立窗口，共用 css/subwindow.css；设计语言是 Material 3，不再用主窗口的毛玻璃。</p>
+
+<h3>窗口骨架</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.win</td><td><span class="mono">height:100%; border-radius:20px; background:#111318; border:1px solid #3f4249</span></td><td>窗口外壳。圆角与边框要和主窗口保持一套；背景是 M3 surface，不是透明。</td></tr>
+    <tr><td>.titlebar</td><td><span class="mono">height:56px; padding:0 10px 0 20px; border-bottom:1px solid #3f4249</span></td><td>M3 top app bar。拖动区域靠 <span class="mono">data-tauri-drag-region</span>，不要删。</td></tr>
+    <tr><td>.tb-title</td><td><span class="mono">15px/500; gap:10px</span></td><td>左上角图标+标题。</td></tr>
+    <tr><td>.win-close</td><td><span class="mono">40px 圆; hover rgba(255,180,171,.12)</span></td><td>唯一的窗口按钮。hover 用 error 色是 M3 的破坏性动作提示。</td></tr>
+    <tr><td>.side</td><td><span class="mono">width:216px; background:#191c20; padding:12px 10px</span></td><td>设置左侧分类；主题包/关于没有这一栏。</td></tr>
+    <tr><td>.side-item</td><td><span class="mono">height:48px; border-radius:28px; padding:0 16px</span></td><td>设置分类项。选中态是 <span class="mono">.on</span>，背景 <span class="mono">#3a3d43</span>。</td></tr>
+    <tr><td>.pane-wrap</td><td><span class="mono">padding:28px 32px 36px; overflow-y:auto</span></td><td>设置右侧滚动区。</td></tr>
+    <tr><td>.pane h1</td><td><span class="mono">26px/34px/500</span></td><td>当前分类标题。</td></tr>
+    <tr><td>.group-title</td><td><span class="mono">12.5px/500; #c4c6d0</span></td><td>分组小标题。</td></tr>
+    <tr><td>.card</td><td><span class="mono">background:#191c20; border-radius:16px</span></td><td>设置分组卡。</td></tr>
+    <tr><td>.row</td><td><span class="mono">min-height:56px; padding:12px 18px</span></td><td>设置行；行间 1px 分隔线用 <span class="mono">.row + .row</span>。</td></tr>
+    <tr><td>.seg</td><td><span class="mono">height:36px; border:1px solid #8e9099; border-radius:20px; padding:2px</span></td><td>M3 分段按钮。选中项背景 <span class="mono">#3a3d43</span>。</td></tr>
+    <tr><td>.switch</td><td><span class="mono">52×32; 未选中 #2d3035 + 2px 描边; 选中 var(--accent)</span></td><td>M3 开关。选中滑块是 24px 深色圆。</td></tr>
+    <tr><td>.slider</td><td><span class="mono">height:20px; 已播段 linear-gradient(var(--accent) 0 var(--p), #2d3035 var(--p))</span></td><td>M3 滑杆。JS 会把当前百分比写进 <span class="mono">--p</span>，主题只改颜色和高度。</td></tr>
+    <tr><td>.btn-sm</td><td><span class="mono">height:38px; border-radius:19px; border:1px solid #8e9099</span></td><td>通用 outlined 按钮；<span class="mono">.primary</span> 是 filled，<span class="mono">.tonal</span> 是 tonal，<span class="mono">.text</span> 是 text button。</td></tr>
+  </tbody>
+</table>
+
+<h3>主题包管理器</h3>
+<table class="tbl">
+  <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
+  <tbody>
+    <tr><td>.theme-scroll</td><td><span class="mono">padding:28px 32px 32px; overflow-y:auto</span></td><td>整页滚动区。</td></tr>
+    <tr><td>.page-head</td><td><span class="mono">display:flex; justify-content:space-between; gap:24px; margin-bottom:24px</span></td><td>标题 + 两个动作按钮。</td></tr>
+    <tr><td>.page-heading h1</td><td><span class="mono">30px/38px/500</span></td><td>M3 headline。想更紧凑可降 26px。</td></tr>
+    <tr><td>.page-heading p</td><td><span class="mono">13.5px; #c4c6d0</span></td><td>说明文字。</td></tr>
+    <tr><td>.theme-list</td><td><span class="mono">flex column; gap:10px</span></td><td>主题列表；不是网格，一行一个主题。</td></tr>
+    <tr><td>.theme-item</td><td><span class="mono">display:flex; gap:16px; padding:12px; border-radius:16px; background:#191c20</span></td><td>单行。选中态 <span class="mono">.on</span> 背景 <span class="mono">#25282d</span>。</td></tr>
+    <tr><td>.theme-thumb</td><td><span class="mono">116×78; border-radius:12px; background:#2d3035</span></td><td>封面缩略图。没有封面时显示 44px 波形 SVG。</td></tr>
+    <tr><td>.theme-title h2</td><td><span class="mono">16px/22px/500</span></td><td>主题名。</td></tr>
+    <tr><td>.status-chip</td><td><span class="mono">height:22px; border-radius:8px; background:#35383d</span></td><td>“使用中”状态，左侧 6px 绿点 <span class="mono">#81c995</span>。</td></tr>
+    <tr><td>.theme-byline</td><td><span class="mono">12px; #c4c6d0</span></td><td>作者 · 版本 · CSS 体积。</td></tr>
+    <tr><td>.theme-desc</td><td><span class="mono">12.5px/18px; -webkit-line-clamp:2</span></td><td>两行说明，超出省略。</td></tr>
+    <tr><td>.theme-actions</td><td><span class="mono">display:flex; gap:4px</span></td><td>应用/恢复默认 + 删除。</td></tr>
+    <tr><td>.theme-empty</td><td><span class="mono">padding:64px 24px; border-radius:16px; background:#191c20</span></td><td>空状态，不是虚线框。</td></tr>
+    <tr><td>.info-card</td><td><span class="mono">display:flex; gap:14px; padding:14px 16px; border-radius:16px; background:#191c20</span></td><td>底部“一份 CSS 就是一套主题”说明卡。</td></tr>
+    <tr><td>.toast</td><td><span class="mono">min-height:48px; border-radius:8px; background:#e3e2e6; color:#1a1b1f</span></td><td>M3 snackbar，反色显示。</td></tr>
+    <tr><td>.drop-mask / .drop-card</td><td><span class="mono">scrim rgba(6,7,9,.62); card 28px 圆角 #25282d</span></td><td>拖入 zip 的提示层。</td></tr>
+  </tbody>
+</table>
+
+<div class="code"><pre>/* 例：主题包窗口跟着主题变色（会影响设置/关于，因为它们共用这份 CSS） */
+html[data-theme-pack="midnight"] {
+  --m3-surface: #0e121b;
+  --m3-surface-1: #151b26;
+  --m3-surface-2: #1b2230;
+  --m3-surface-3: #232c3c;
+  --m3-outline-variant: #2f3a4c;
+}
+
+/* 例：只把主题行做得更紧凑 */
+html[data-theme-pack="midnight"] .theme-item { padding: 10px; gap: 14px; }
+html[data-theme-pack="midnight"] .theme-thumb { width: 104px; height: 70px; }</pre></div>
+
+<div class="note"><b>注意</b>：<span class="mono">subwindow.css</span> 同时服务三个窗口。改 <span class="mono">.card</span>、<span class="mono">.btn-sm</span>、<span class="mono">.seg</span> 会一起改到设置和关于；只想改主题包，就给规则加 <span class="mono">body[data-page="themes"]</span> 前缀。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#t07"><small>← 上一节</small><b>我的、设置与桌面增强</b></a><a class="pg next" href="#t09"><small>下一节 →</small><b>常见改法与排查</b></a></div>
+</section>
+
+<section class="doc-sec" id="t09" data-title="常见改法与排查">
+<h2><span class="num">09</span>常见改法与排查</h2>
+<p class="chapo">下面几段可以直接粘进 theme.css，改 id 就能用。</p>
+
+<h3>1. 只换强调色</h3>
+<div class="code"><pre>html[data-theme-pack="my-theme"] {
+  --accent: #a9c1dd;
+}</pre></div>
+
+<h3>2. 整窗去玻璃、改实色 surface</h3>
+<div class="code"><pre>html[data-theme-pack="my-theme"] .frost-step,
+html[data-theme-pack="my-theme"] .resume-card,
+html[data-theme-pack="my-theme"] .mini {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-theme-pack="my-theme"] .mini {
+  background: #1a1d22;
+  border-color: rgba(255,255,255,.08);
+}</pre></div>
+
+<h3>3. 统一圆角</h3>
+<div class="code"><pre>html[data-theme-pack="my-theme"] .card,
+html[data-theme-pack="my-theme"] .card-cover,
+html[data-theme-pack="my-theme"] .card-gradient,
+html[data-theme-pack="my-theme"] .cover-card,
+html[data-theme-pack="my-theme"] .mini {
+  border-radius: 12px;
+}</pre></div>
+
+<h3>4. 隐藏不需要的元素</h3>
+<div class="code"><pre>html[data-theme-pack="my-theme"] .card-duration,
+html[data-theme-pack="my-theme"] .resume-card,
+html[data-theme-pack="my-theme"] .sb-account {
+  display: none;
+}</pre></div>
+
+<h3>5. 歌词排版</h3>
+<div class="code"><pre>html[data-theme-pack="my-theme"] .lyric-line {
+  letter-spacing: .02em;
+  max-width: 100%;
+}
+html[data-theme-pack="my-theme"] .lyric-line.active {
+  transform: none;
+  font-weight: 700;
+}
+html[data-theme-pack="my-theme"] .amll-in-yxm {
+  --la-size: 30px;
+  --la-gap: 1.55;
+}</pre></div>
+
+<h3>6. 换一套背景</h3>
+<div class="code"><pre>html[data-theme-pack="my-theme"] .bg-layer {
+  opacity: .9;
+  filter: blur(34px) saturate(1.15) brightness(.82);
+}
+html[data-theme-pack="my-theme"] .bg-overlay {
+  background: rgba(8, 10, 14, .34);
+}</pre></div>
+
+<h3>排查表</h3>
+<table class="tbl">
+  <thead><tr><th>现象</th><th>原因</th><th>处理</th></tr></thead>
+  <tbody>
+    <tr><td>整页没变化</td><td>规则没加 <span class="mono">data-theme-pack</span> 前缀，或 CSS 没被读到</td><td>看 <span class="mono">style#theme-pack-css</span> 是否有内容；确认包已应用。</td></tr>
+    <tr><td>只有部分生效</td><td>被内置 <span class="mono">body</span> / <span class="mono">html.tauri</span> 规则压住</td><td>加 <span class="mono">html[data-theme-pack="id"]</span> 提高特异性，必要时再 <span class="mono">!important</span>。</td></tr>
+    <tr><td>窗口圆角外露黑边</td><td>改了 <span class="mono">.win</span> 圆角但没改窗口背景</td><td>同时改 <span class="mono">html.tauri body</span> 的 clip-path。</td></tr>
+    <tr><td>歌词 AMLL 不动</td><td>改了 <span class="mono">.lyric-line</span>，但当前是 AMLL 引擎</td><td>改 <span class="mono">.amll-in-yxm</span>，或用 <span class="mono">html[data-lyric-engine="amll"]</span> 限定。</td></tr>
+    <tr><td>子窗口样式影响全局</td><td>主题规则没有限定页面</td><td>用 <span class="mono">body[data-page="themes"]</span> 等前缀隔离。</td></tr>
+    <tr><td>动画卡顿</td><td>大面积 <span class="mono">backdrop-filter</span> 或 <span class="mono">filter</span></td><td>减少模糊层，避免给 <span class="mono">.app</span> 或所有卡片加滤镜。</td></tr>
+  </tbody>
+</table>
+
+<h3>发布前检查</h3>
+<ul>
+  <li>CSS ≤ 512 KB，zip ≤ 12 MB；不要在包里放 PSD、视频、整张专辑封面。</li>
+  <li>不写 <span class="mono">@import</span>，不引用远程字体；图片全部相对路径，安装时会内联。</li>
+  <li>在 1280、1440、1920 三个宽度看一遍；侧栏折叠态和顶部导航态都切一次。</li>
+  <li>同时看主窗口、设置窗口、主题包窗口，确认同一个变量不会让子窗口对比度崩掉。</li>
+  <li>系统开启「减少动态效果」时，动画不应该还在大幅位移。</li>
+</ul>
+
+<div class="note"><b>最后一条建议</b>：主题先做“变量 + 圆角 + 一处标志性改动”，不要一次改十几个组件。两三个版本之后，你会发现能长期维护的主题都很克制。</div>
+
+<div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#t08"><small>← 上一节</small><b>子窗口：设置、主题包、关于</b></a><a class="pg next" href="docs-ext.html"><small>读完了</small><b>回到扩展文档 →</b></a></div>
+</section>
+  </main>
+</div>
+<footer class="wrap"><div>Milayer · 开发文档 · 由 YinXue 维护</div>
+<div><a href="index.html">官网</a> · <a href="docs.html">文档中心</a> · <a href="https://github.com/YinXue427/YinXue-Milayer">主仓库</a> · <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop">桌面仓库</a></div></footer>
+<script src="docs-reader.js"></script>
+</body></html>

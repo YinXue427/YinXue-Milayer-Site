@@ -147,7 +147,7 @@
     <tr><td><span class="mono">--bg-dark</span></td><td>黑色遮罩透明度，0–1。</td></tr>
     <tr><td><span class="mono">--bg-bright</span></td><td>封面亮度自适应系数，0.48–1。</td></tr>
     <tr><td><span class="mono">--current-bg</span></td><td>当前背景图，值是 <span class="mono">url("…")</span>。</td></tr>
-    <tr><td><span class="mono">--ui-scale</span></td><td>界面缩放系数，0.75–1.3。</td></tr>
+    <tr><td><span class="mono">--lc-size</span> / <span class="mono">--lc-gap</span></td><td>经典歌词字号与行距，设置面板实时写入。</td></tr>
   </tbody>
 </table>
 
@@ -184,6 +184,8 @@ html[data-theme-pack="midnight"] .lyric-line.active {
 }</pre></div>
 
 <p>CSS 里写 <span class="mono">background-image: url("texture.png")</span> 时，安装器会把 <span class="mono">texture.png</span> 读出来转成 base64 再塞回去；<span class="mono">http(s)://</span>、<span class="mono">//</span>、<span class="mono">/</span> 开头的地址保持原样，不会被改写。</p>
+
+<div class="note"><b>继续往下写之前</b>：附录 A 把每个界面的类名、默认值和改法拆成了 9 节，包括首页卡片、播放页、两套歌词引擎、迷你条、设置和三个子窗口。<a href="docs-theme-css.html" style="color:#fff;text-decoration:underline;text-underline-offset:3px">打开主题 CSS 参考 →</a></div>
 
 <div class="note"><b>别做的事</b>：不要在主题里 <span class="mono">@import</span> 远程 CSS，也不要依赖具体歌曲的 DOM 顺序。类名会随版本调整，变量和 <span class="mono">data-*</span> 属性才是长期契约。</div>
 
