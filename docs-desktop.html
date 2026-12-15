@@ -58,19 +58,20 @@
 │  └─ ...                  主仓库的 js1 / css / index.html
 ├─ src-tauri/
 │  ├─ src/main.rs          窗口、托盘、4 个 command
-│  ├─ src/backend.rs       启动 ncm-api-rs（:17890）
+│  ├─ src/backend.rs       启动内置后端（:17890，网易云 + QQ）
 │  ├─ tauri.conf.json      窗口与打包配置
 │  ├─ nsis/                安装器模板 / 头图 / 侧图 / hooks
 │  └─ icons/
-├─ backend/                ncm-api-rs（axum 0.8）
-│  └─ src/modules/         album artist comment discovery dj login
-│                          mv playlist record search simi song toplist user
+├─ backend/                ncm-api-rs（axum 0.8）+ QQ 音源
+│  ├─ src/modules/         album artist comment discovery dj login
+│  │                       mv playlist record search simi song toplist user
+│  └─ src/qq/              QQ 音乐模块（独立仓库 qq-music-api-rs 的同一份代码）
 ├─ scripts/
 │  ├─ build.ps1            一键装环境 + 构建
 │  └─ sync-ui.sh           前端同步 + 打补丁
 ├─ ci/build.yml            Windows / Linux / Android 三平台
 └─ build-windows.bat</pre></div>
-    <p><span class="mono">ui/</span> 里只有四个文件是桌面专属的，其余都是主仓库副本；<span class="mono">backend/</span> 是完整的 ncm-api-rs 源码，按网易云模块拆分，桌面版通过 <span class="mono">Cargo.toml</span> 依赖它。</p>
+    <p><span class="mono">ui/</span> 里只有四个文件是桌面专属的，其余都是主仓库副本；<span class="mono">backend/</span> 是完整的内置后端源码：网易云模块在 <span class="mono">src/modules/</span>，QQ 音乐模块在 <span class="mono">src/qq/</span>（与独立仓库 <a href="https://github.com/YinXue427/qq-music-api-rs" target="_blank" rel="noopener">qq-music-api-rs</a> 同步，由 <span class="mono">/source</span> 切换路由表）。</p>
 
 <h3>同步脚本做了什么</h3>
 <div class="code"><pre>scripts/sync-ui.sh /path/to/YinXue-Milayer
@@ -239,6 +240,6 @@ netstat -ano | findstr :17890   # Windows</pre></div>
   </main>
 </div>
 <footer class="wrap"><div>Milayer · 开发文档 · 由 YinXue 维护</div>
-<div><a href="index.html">官网</a> · <a href="docs.html">文档中心</a> · <a href="https://github.com/YinXue427/YinXue-Milayer">主仓库</a> · <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop">桌面仓库</a></div></footer>
+<div><a href="index.html">官网</a> · <a href="docs.html">文档中心</a> · <a href="https://github.com/YinXue427/YinXue-Milayer">主仓库</a> · <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop">桌面仓库</a> · <a href="https://github.com/YinXue427/qq-music-api-rs">QQ 后端</a></div></footer>
 <script src="docs-reader.js"></script>
 </body></html>

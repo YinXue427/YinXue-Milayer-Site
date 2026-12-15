@@ -45,14 +45,14 @@
     <section class="doc-sec" id="f01" data-title="概览与能力清单">
 <h2><span class="num">01</span>概览与能力清单</h2>
 <p class="chapo">从它是什么、能做什么开始，给出一张功能与模块的对照表。</p>
-<p>Milayer 是一个双音源播放器：在线放网易云，本地放拖进来的文件。它没有用任何框架，也没有构建步骤——<span class="mono">index.html</span> 直接引 <span class="mono">js1/</span> 下的普通脚本，改一行刷新就生效。</p>
+<p>Milayer 是一个多音源播放器：在线可切网易云 / QQ 音乐，本地放拖进来的文件。它没有用任何框架，也没有构建步骤——<span class="mono">index.html</span> 直接引 <span class="mono">js1/</span> 下的普通脚本，改一行刷新就生效。</p>
     <p>同一份前端被塞进三种运行环境：<strong>Web</strong>（静态托管，接口走公网）、<strong>Desktop</strong>（Tauri 2，进程内起 Rust 后端）、<strong>Android 平板</strong>（Tauri 的 WebView，打包成 apk）。三种环境只在“接口地址”和少量桌面专属脚本上分叉。</p>
 
     <h3>能力清单</h3>
     <table class="tbl">
       <tbody>
         <tr class="grp"><td colspan="3">播放</td></tr>
-        <tr><td>双音源</td><td>在线网易云 + 本地文件进同一队列</td><td>player.js / import-local.js</td></tr>
+        <tr><td>多音源</td><td>在线网易云 / QQ 音乐 + 本地文件进同一队列</td><td>player.js / import-local.js</td></tr>
         <tr><td>播放模式</td><td>列表循环 / 单曲循环 / 随机；替换队列或插播下一首</td><td>play-controls.js</td></tr>
         <tr><td>交叉淡化</td><td>尾端 N 秒双 audio 叠加，总响度恒定</td><td>fade.js</td></tr>
         <tr><td>波浪进度条</td><td>已播段正弦波，暂停时振幅收平</td><td>wave-progress.js</td></tr>
@@ -221,7 +221,7 @@ scripts/sync-ui.sh /path/to/YinXue-Milayer</pre></div>
 </section>
 <section class="doc-sec" id="f06" data-title="接口层">
 <h2><span class="num">06</span>接口层</h2>
-<p class="chapo">api.js 怎么拼地址、带 cookie、处理 28 条接口。</p>
+<p class="chapo">api.js 怎么拼地址、带 cookie、处理 28 条接口，以及双音源切换。</p>
 <p>所有请求都过 <span class="mono">API.fetch()</span>：它统一拼 cookie、补 <span class="mono">timestamp</span> 防缓存、合并鉴权头。换后端只改一个变量。</p>
     <table class="tbl">
       <tbody>
@@ -280,7 +280,18 @@ scripts/sync-ui.sh /path/to/YinXue-Milayer</pre></div>
         <tr><td>/artist/sublist</td><td>关注歌手列表</td></tr>
       </tbody>
     </table>
-    <div class="note warn"><b>坑：</b>新版 API 必须同时带 Token 和已登记的 Origin，缺一个就是 401/403；旧版 API 带上这些头会触发 CORS 预检，整条请求直接失败——这就是 <span class="mono">api_kind</span> 存在的理由。</div>
+    <h3>双音源：网易云 / QQ 音乐</h3>
+<p>设置页切换音源时写 <span class="mono">music_source</span>（默认 <span class="mono">netease</span>，可选 <span class="mono">qq</span>），并调 <span class="mono">POST /source</span> 让内置后端切到 QQ 路由表；启动时 <span class="mono">boot.js</span> 读这个键并恢复对应音源自己的 cookie（<span class="mono">netease_cookie</span> / <span class="mono">qq_cookie</span>）。QQ 与网易云共用上面这份接口清单，路径和返回字段一致，额外多一个 <span class="mono">/lyric/ttml</span>。后端细节见<a href="docs-backend.html#b10">后端第 10 节</a>。</p>
+<table class="tbl">
+  <thead><tr><th>接口 / 键</th><th>用途</th></tr></thead>
+  <tbody>
+    <tr><td>POST /source</td><td>body <span class="mono">{ "source": "netease" | "qq" }</span>，切换内置后端音源</td></tr>
+    <tr><td>/lyric/ttml</td><td>QQ 逐字 TTML 歌词，<span class="mono">?id=&lt;songmid&gt;</span>，由 QRC 解密转换</td></tr>
+    <tr><td>music_source</td><td>本地存储键，重启后决定默认音源</td></tr>
+    <tr><td>qq_cookie</td><td>QQ 扫码登录后保存的 Cookie，与网易云分开</td></tr>
+  </tbody>
+</table>
+<div class="note warn"><b>坑：</b>新版 API 必须同时带 Token 和已登记的 Origin，缺一个就是 401/403；旧版 API 带上这些头会触发 CORS 预检，整条请求直接失败——这就是 <span class="mono">api_kind</span> 存在的理由。</div>
 <div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#f05"><small>← 上一节</small><b>前端模块地图</b></a><a class="pg next" href="#f07"><small>下一节 →</small><b>歌词引擎</b></a></div>
 </section>
 <section class="doc-sec" id="f07" data-title="歌词引擎">
@@ -297,7 +308,7 @@ scripts/sync-ui.sh /path/to/YinXue-Milayer</pre></div>
     <h3>AMLL 引擎（默认）</h3>
     <ul>
       <li>用 <span class="mono">@applemusic-like-lyrics/core</span> 的 <span class="mono">LyricPlayer</span> 渲染：逐字擦除、弹性滚动、上下行模糊缩放。</li>
-      <li>优先拉 Apple Music 格式 TTML：<span class="mono">amll-ttml-db.stevexmh.net/ncm/{nid}</span>。拿到 TTML 才有真正的逐字与和声 / 对唱分色。</li>
+      <li>优先拉 Apple Music 格式 TTML：网易云走 <span class="mono">amll-ttml-db.stevexmh.net/ncm/{nid}</span>；QQ 音源先请求本地 <span class="mono">/lyric/ttml?id={songmid}</span>（后端把 QRC 解密转成 TTML），404 时再兜底 <span class="mono">amll-ttml-db.stevexmh.net/qq/{songmid}</span>。拿到 TTML 才有真正的逐字与和声 / 对唱分色。</li>
       <li>拿不到就回退本项目的 YRC / LRC，视觉参数不变，只是少了 TTML 的细节。</li>
       <li>经典引擎（<span class="mono">classic</span>）是另一套：行级高亮 + 当前行放大；两套参数完全隔离，互不覆盖。</li>
     </ul>
@@ -520,6 +531,6 @@ scripts/sync-ui.sh /path/to/YinXue-Milayer</pre></div>
   </main>
 </div>
 <footer class="wrap"><div>Milayer · 开发文档 · 由 YinXue 维护</div>
-<div><a href="index.html">官网</a> · <a href="docs.html">文档中心</a> · <a href="https://github.com/YinXue427/YinXue-Milayer">主仓库</a> · <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop">桌面仓库</a></div></footer>
+<div><a href="index.html">官网</a> · <a href="docs.html">文档中心</a> · <a href="https://github.com/YinXue427/YinXue-Milayer">主仓库</a> · <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop">桌面仓库</a> · <a href="https://github.com/YinXue427/qq-music-api-rs">QQ 后端</a></div></footer>
 <script src="docs-reader.js"></script>
 </body></html>
