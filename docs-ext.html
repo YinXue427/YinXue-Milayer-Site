@@ -204,12 +204,15 @@ Compress-Archive -Path theme.json,theme.css,cover.png -DestinationPath midnight.
 zip -r midnight.zip theme.json theme.css cover.png</pre></div>
 <p>不想从零写，可以先拆仓库里的 <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop/tree/main/samples/theme-midnight">samples/theme-midnight</a>，或者直接下载 <a href="https://github.com/YinXue427/YinXue-Milayer-Desktop/raw/main/samples/theme-midnight.zip">打包好的示例 zip</a> 安装看效果。</p>
 
-<h3>三条安装路径</h3>
+<h3>四条安装路径</h3>
 <ul>
   <li><b>管理器安装</b>：我的 → 更多 → 主题包 → 安装 zip，选文件即可。</li>
+  <li><b>市场</b>：主题包 → 市场 → 安装。列表来自 GitHub 的 <span class="mono">index.json</span>，下载后先校验 sha256，再交给同一个安装器。</li>
   <li><b>拖进去</b>：把 zip 拖到主题包窗口，松手就装。</li>
   <li><b>丢文件夹</b>：放进安装目录的 <span class="mono">themes\</span>，下次打开管理器会自动解包；同名 zip 更新时间更晚时覆盖旧版本。</li>
 </ul>
+
+<p>市场仓库是 <a href="https://github.com/YinXue427/YinXue-Milayer-Themes">YinXue-Milayer-Themes</a>：投稿把主题目录发 PR，维护者用 <span class="mono">build_index.py</span> 校验并打包、重建索引；仓库里附了 Action 配置，启用后自动执行。客户端只读 raw 索引，不调用 GitHub API。</p>
 
 <h3>装到哪了</h3>
 <div class="code"><pre>Milayer\themes\                  ← 你放 zip 的地方（安装包旁边）

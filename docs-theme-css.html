@@ -168,6 +168,8 @@ html.tauri body { clip-path: inset(0 round 22px); }</pre></div>
 
 <p>桌面窗口的圆角由 <span class="mono">html.tauri body</span> 的 <span class="mono">clip-path</span> 控制；想改窗口圆角，改这里的 <span class="mono">22px</span>，不要改 <span class="mono">.app</span>。</p>
 
+<div class="note"><b>默认主题</b>：内置默认外观在界面里显示为「Noir 夜黑」，主题包里的 Noir 是同一套外观的可移植副本。没有启用主题时，主题列表第一行就是它，点「应用」会走 <span class="mono">theme_clear</span>。</div>
+
 <div class="note"><b>manifest 的 accent 会盖住 CSS</b>：<span class="mono">theme.json</span> 里如果写了 <span class="mono">"accent"</span>，启动时会把它写成 <span class="mono">&lt;html style="--accent: …"&gt;</span> 的内联变量，优先级高于主题 CSS。想让 CSS 里的 <span class="mono">--accent</span> 生效，就不要在 manifest 写 accent，或者在规则里用 <span class="mono">!important</span>。</div>
 
 <div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#t01"><small>← 上一节</small><b>读法与层叠规则</b></a><a class="pg next" href="#t03"><small>下一节 →</small><b>窗口、背景、侧栏与顶栏</b></a></div>
@@ -520,6 +522,8 @@ html[data-theme-pack="midnight"] .dp-grid { gap: 10px; }</pre></div>
   <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
   <tbody>
     <tr><td>.theme-scroll</td><td><span class="mono">padding:16px 24px 18px; overflow-y:auto</span></td><td>列表滚动区。列表中不再放标题和说明。</td></tr>
+    <tr><td>.theme-seg</td><td><span class="mono">position:absolute; left:50%; transform:translateX(-50%)</span></td><td>顶栏中间的「已安装 / 市场」分段，复用 <span class="mono">.seg</span>。</td></tr>
+    <tr><td>.market-state</td><td><span class="mono">min-height:180px; background:#191c20; border-radius:16px</span></td><td>市场加载、失败和空列表的状态容器；失败时只放「重试」。</td></tr>
     <tr><td>.tb-actions</td><td><span class="mono">display:flex; gap:2px; margin-left:auto</span></td><td>顶栏右侧动作组：文档、文件夹、安装、关闭。</td></tr>
     <tr><td>.tb-action</td><td><span class="mono">40×40; border-radius:20px</span></td><td>顶栏图标按钮，hover 用 state layer。</td></tr>
     <tr><td>.tb-install</td><td><span class="mono">height:34px; padding:0 14px; border-radius:17px; background:var(--accent)</span></td><td>顶栏 filled 安装按钮，比正文的 <span class="mono">.btn-sm</span> 小一号。</td></tr>
