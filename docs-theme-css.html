@@ -519,20 +519,18 @@ html[data-theme-pack="midnight"] .dp-grid { gap: 10px; }</pre></div>
 <table class="tbl">
   <thead><tr><th>选择器</th><th>默认</th><th>改法</th></tr></thead>
   <tbody>
-    <tr><td>.theme-scroll</td><td><span class="mono">padding:28px 32px 32px; overflow-y:auto</span></td><td>整页滚动区。</td></tr>
-    <tr><td>.page-head</td><td><span class="mono">display:flex; justify-content:space-between; gap:24px; margin-bottom:24px</span></td><td>标题 + 两个动作按钮。</td></tr>
-    <tr><td>.page-heading h1</td><td><span class="mono">30px/38px/500</span></td><td>M3 headline。想更紧凑可降 26px。</td></tr>
-    <tr><td>.page-heading p</td><td><span class="mono">13.5px; #c4c6d0</span></td><td>说明文字。</td></tr>
+    <tr><td>.theme-scroll</td><td><span class="mono">padding:16px 24px 18px; overflow-y:auto</span></td><td>列表滚动区。列表中不再放标题和说明。</td></tr>
+    <tr><td>.tb-actions</td><td><span class="mono">display:flex; gap:2px; margin-left:auto</span></td><td>顶栏右侧动作组：文档、文件夹、安装、关闭。</td></tr>
+    <tr><td>.tb-action</td><td><span class="mono">40×40; border-radius:20px</span></td><td>顶栏图标按钮，hover 用 state layer。</td></tr>
+    <tr><td>.tb-install</td><td><span class="mono">height:34px; padding:0 14px; border-radius:17px; background:var(--accent)</span></td><td>顶栏 filled 安装按钮，比正文的 <span class="mono">.btn-sm</span> 小一号。</td></tr>
     <tr><td>.theme-list</td><td><span class="mono">flex column; gap:10px</span></td><td>主题列表；不是网格，一行一个主题。</td></tr>
     <tr><td>.theme-item</td><td><span class="mono">display:flex; gap:16px; padding:12px; border-radius:16px; background:#191c20</span></td><td>单行。选中态 <span class="mono">.on</span> 背景 <span class="mono">#25282d</span>。</td></tr>
     <tr><td>.theme-thumb</td><td><span class="mono">116×78; border-radius:12px; background:#2d3035</span></td><td>封面缩略图。没有封面时显示 44px 波形 SVG。</td></tr>
     <tr><td>.theme-title h2</td><td><span class="mono">16px/22px/500</span></td><td>主题名。</td></tr>
     <tr><td>.status-chip</td><td><span class="mono">height:22px; border-radius:8px; background:#35383d</span></td><td>“使用中”状态，左侧 6px 绿点 <span class="mono">#81c995</span>。</td></tr>
     <tr><td>.theme-byline</td><td><span class="mono">12px; #c4c6d0</span></td><td>作者 · 版本 · CSS 体积。</td></tr>
-    <tr><td>.theme-desc</td><td><span class="mono">12.5px/18px; -webkit-line-clamp:2</span></td><td>两行说明，超出省略。</td></tr>
-    <tr><td>.theme-actions</td><td><span class="mono">display:flex; gap:4px</span></td><td>应用/恢复默认 + 删除。</td></tr>
-    <tr><td>.theme-empty</td><td><span class="mono">padding:64px 24px; border-radius:16px; background:#191c20</span></td><td>空状态，不是虚线框。</td></tr>
-    <tr><td>.info-card</td><td><span class="mono">display:flex; gap:14px; padding:14px 16px; border-radius:16px; background:#191c20</span></td><td>底部“一份 CSS 就是一套主题”说明卡。</td></tr>
+    <tr><td>.theme-actions</td><td><span class="mono">display:flex; gap:4px</span></td><td>应用/停用 + 删除。主题说明不再显示，靠 byline 和预览图区分。</td></tr>
+    <tr><td>.theme-empty</td><td><span class="mono">padding:56px 24px; border-radius:16px; background:#191c20</span></td><td>空状态只留图标、一句“暂无主题”和两个按钮，不放说明段落。</td></tr>
     <tr><td>.toast</td><td><span class="mono">min-height:48px; border-radius:8px; background:#e3e2e6; color:#1a1b1f</span></td><td>M3 snackbar，反色显示。</td></tr>
     <tr><td>.drop-mask / .drop-card</td><td><span class="mono">scrim rgba(6,7,9,.62); card 28px 圆角 #25282d</span></td><td>拖入 zip 的提示层。</td></tr>
   </tbody>
