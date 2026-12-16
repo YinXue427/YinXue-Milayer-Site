@@ -105,7 +105,7 @@ rsync -a --delete 前端目录/ ui/  \
         <tr><td>关闭行为</td><td>普通模式点 × 只是 <span class="mono">hide()</span> 收进托盘；性能模式会直接销毁主 WebView，下次打开再重建并恢复原位置 / 尺寸；只有托盘菜单里的「退出」才真的退出（<span class="mono">QUITTING</span> 原子标记）</td></tr>
         <tr><td>性能模式</td><td>后台只保留 Rust 壳、内嵌后端与原生音频线程：主 WebView、托盘菜单 WebView、关闭的任务栏歌词 WebView 全部销毁；托盘 / 系统媒体键 / 全局快捷键在无主界面时直接驱动 Rust 音频引擎（<span class="mono">AudioEngine::toggle / skip</span>），后台状态由 <span class="mono">milayer-bg-state</span> 线程同步到托盘缓存、SMTC、任务栏歌词与遥控状态；重建主界面时通过初始化脚本 <span class="mono">__milayerBootReattach</span> 直接接上当前曲目、进度与播放态，不重新加载或从头播放</td></tr>
         <tr><td>SMTC 宿主</td><td>系统媒体控件绑定在常驻隐藏原生窗口 <span class="mono">smtc-host</span>（无 WebView），主界面销毁重建不会导致系统媒体浮层消失</td></tr>
-        <tr><td>运行时目录</td><td>便携布局，不写 AppData：<span class="mono">appDirectoriesOverride</span> 把数据目录指到 exe 同级 <span class="mono">./data</span>（数据库 / 封面 / 离线 / 主题解包缓存 / active-theme.txt），缓存指到 <span class="mono">./cache</span>（audio-cache），WebView2 用户数据指到 <span class="mono">./cache/webview</span>（localStorage 设置、登录态）；主题 zip 放 exe 同级 <span class="mono">themes/</span></td></tr>
+        <tr><td>运行时目录</td><td>便携布局，不写 AppData：<span class="mono">appDirectoriesOverride</span> 把数据目录指到 exe 同级 <span class="mono">./data</span>（数据库 / 封面 / 离线 / 主题解包缓存 / active-theme.txt），缓存指到 <span class="mono">./cache</span>（audio-cache），WebView2 用户数据指到 <span class="mono">./cache/webview</span>（localStorage 设置、登录态）；主题 zip 放 exe 同级 <span class="mono">themes/</span>；下载的歌曲与歌词放 <span class="mono">music/</span>，由音乐库自动读取</td></tr>
       </tbody>
     </table>
 
@@ -180,6 +180,17 @@ lsof -i :17890        # macOS / Linux
 netstat -ano | findstr :17890   # Windows</pre></div>
 
 <div class="warn">不要把这个端口暴露到 0.0.0.0。它没有鉴权，任何人连上都能拿你的 cookie 发请求。</div>
+
+<h3>歌曲下载与音乐库</h3>
+<p>下载走独立模块 <span class="mono">src-tauri/src/download.rs</span>，与播放时的临时离线缓存（<span class="mono">data/offline/</span>、<span class="mono">cache/audio-cache/</span>）分开；最终文件保存在 exe 根目录的 <span class="mono">music/</span>。</p>
+<ul>
+  <li><strong>入口</strong>：搜索结果歌曲卡片下载按钮、播放页下载按钮、歌单详情「下载全部」。确认弹窗可选歌词格式 <span class="mono">LRC</span> / <span class="mono">TTML</span> / 不下载；下载音质跟随设置里的当前音质。</li>
+  <li><strong>并发与解析</strong>：<span class="mono">download_batch</span> 按任务列表 4 路并发（<span class="mono">buffer_unordered(4)</span>），每首按音源端口（网易云 17890 / QQ 17891）携带对应 Cookie 调 <span class="mono">/song/url/v1</span> 取直链，流式写入 <span class="mono">.part</span> 临时文件；<span class="mono">download://progress</span> 事件把总进度、单曲下载量与完成 / 失败状态推给前端浮条。</li>
+  <li><strong>元数据</strong>：下载完成后用 <span class="mono">lofty</span> 写入标题、歌手、专辑艺人、专辑、曲目序号，并抓取封面（JPEG / PNG / WebP）写入 Front Cover；文件名为 <span class="mono">歌手 - 歌名.ext</span>，非法字符与 Windows 保留名自动清洗。</li>
+  <li><strong>歌词</strong>：与歌曲同名保存 <span class="mono">.lrc</span> / <span class="mono">.ttml</span>。网易云新版 <span class="mono">/lyric/new</span> 的混合 JSON 行先归一化为标准 LRC；QQ 的 TTML 格式直接从 <span class="mono">/lyric/ttml</span> 获取，没有时由 LRC 生成 TTML，也支持 YRC 行级兜底。</li>
+  <li><strong>音乐库 tab</strong>：启动时 <span class="mono">library::auto_scan</span> 自动把 <span class="mono">music/</span> 作为固定文件夹登记并扫描，界面显示在「音乐库」tab；支持按歌曲 / 歌手 / 专辑过滤，点击本地播放；同名 <span class="mono">.lrc</span> 与 <span class="mono">.ttml</span> 都会被读取（TTML 在前端转成时间轴）。下载完成后自动重扫 <span class="mono">music/</span>。</li>
+  <li><strong>相关命令</strong>：<span class="mono">download_batch</span>、<span class="mono">download_music_dir</span>、<span class="mono">download_open_music_dir</span>；事件 <span class="mono">download://progress</span>；前端模块 <span class="mono">ui/js1/download.js</span> 与 <span class="mono">desktop-library.js</span> 中的音乐库逻辑。</li>
+</ul>
 
 <div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#d02"><small>← 上一节</small><b>窗口、托盘与命令</b></a><a class="pg next" href="#d04"><small>下一节 →</small><b>打包与产物</b></a></div>
 </section>
