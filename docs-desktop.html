@@ -124,11 +124,16 @@ rsync -a --delete 前端目录/ ui/  \
         <tr><td>set_window_fullscreen</td><td>前端 → Rust</td><td>进 / 出全屏</td></tr>
         <tr><td>milayer://tray</td><td>Rust → 前端</td><td>把菜单动作发给主窗口播放器</td></tr>
         <tr><td>tray-menu-show</td><td>Rust → 菜单</td><td>每次弹出让菜单重拉一次状态</td></tr>
+        <tr><td>audio_engine_*</td><td>前端 → Rust</td><td>原生音频引擎：队列、播放控制、进度、音量、交叉淡化、EQ</td></tr>
+        <tr><td>milayer://audio-state</td><td>Rust → 前端</td><td>约 90ms 推送播放态与进度，驱动原生 audio 适配层</td></tr>
       </tbody>
     </table>
 
     <h3>三颗窗口键</h3>
     <p><span class="mono">window-controls.js</span> 只在检测到 <span class="mono">window.__TAURI__</span> 时执行：最小化、最大化 / 还原（图标会换）、关闭。浏览器里整段跳过，Web 版不受影响。</p>
+
+    <h3>原生音频引擎</h3>
+    <p><span class="mono">src-tauri/src/audio_engine/</span> 是纯 Rust 播放后端：<span class="mono">deck.rs</span>（Symphonia 解码 + Hermite 重采样）、<span class="mono">mixer.rs</span>（无缝切歌 / 等功率交叉淡化 / 音量）、<span class="mono">eq.rs</span>（10 段 peaking biquad + 预增益 + 软限幅）、<span class="mono">output.rs</span>（Windows cpal / WASAPI 输出）、<span class="mono">mod.rs</span>（队列协调、在线解析与缓存下载、状态事件）。音频回调线程独占 Mixer，控制命令走 mpsc，不阻塞、不抢锁。</p>
 <div class="pager"><span class="plabel">READ NEXT</span><a class="pg" href="#d01"><small>← 上一节</small><b>桌面壳结构</b></a><a class="pg next" href="#d03"><small>下一节 →</small><b>同进程后端</b></a></div>
 </section>
 <section class="doc-sec" id="d03" data-title="同进程后端">

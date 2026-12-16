@@ -189,9 +189,11 @@ scripts/sync-ui.sh /path/to/YinXue-Milayer</pre></div>
         <tr><td>amll.js</td><td>vendored 的 AMLL core</td><td>压缩过的第三方代码，别手改</td></tr>
         <tr class="grp"><td colspan="3">播放</td></tr>
         <tr><td>player.js</td><td><span class="mono">playSong(i, openUI, startAt, noFade)</span></td><td>取流 → 换源 → 拉歌词 → 刷新 UI</td></tr>
+        <tr><td>native-audio.js</td><td>Windows 桌面端全局 <span class="mono">audio</span> 适配层</td><td>把解码 / 输出 / 队列 / 交叉淡化交给 Rust；blob 与未支持编码回退原 audio</td></tr>
+        <tr><td>audio-engine.js</td><td>10 段均衡器 UI、预设与响应曲线</td><td>桌面端下发参数给 Rust DSP，Web 端走 WebAudio</td></tr>
         <tr><td>play-controls.js</td><td>播放模式、进度、音量</td><td>loop / one / shuffle</td></tr>
         <tr><td>queue.js</td><td>队列拖拽排序、删除、插入指示线</td><td>指针事件；Material 3 涟漪</td></tr>
-        <tr><td>fade.js</td><td>交叉淡化</td><td><span class="mono">preAudio</span> 双轨，响度互补</td></tr>
+        <tr><td>fade.js</td><td>交叉淡化 / 淡入淡出</td><td>Web 端 <span class="mono">preAudio</span> 双轨；Windows 桌面端秒数下发 Rust 引擎</td></tr>
         <tr><td>audio-events.js</td><td>audio 事件与全屏切换</td><td>全屏按钮图标同步</td></tr>
         <tr><td>wave-progress.js</td><td>波浪进度条</td><td>只读 <span class="mono">#barFill</span> 的百分比</td></tr>
         <tr><td>media-session.js</td><td>系统媒体控制</td><td>Windows 媒体浮层 / 蓝牙按键</td></tr>
@@ -337,15 +339,35 @@ scripts/sync-ui.sh /path/to/YinXue-Milayer</pre></div>
 </section>
 <section class="doc-sec" id="f08" data-title="播放与队列">
 <h2><span class="num">08</span>播放与队列</h2>
-<p class="chapo">双轨交叉淡化、播放模式、队列拖拽。</p>
+<p class="chapo">Rust 原生音频引擎、双轨交叉淡化、播放模式、队列拖拽。</p>
 <h3>一首歌的完整链路</h3>
     <div class="code"><pre>playSong(i, openUI, startAt, noFade)
-  1. 手动切歌先 Fade.cancelCross()，收掉交叉中的副元素
+  1. 手动切歌先 Fade.cancelCross()；桌面端交叉淡化由 Rust 统一调度
   2. /song/url/v1?id=&lt;nid&gt;&amp;level=&lt;standard|higher|exhigh|lossless|hires&gt;
   3. audio.src = url；应用 startAt 偏移
   4. 并行拉 /lyric/new 与封面，进歌词缓存
   5. 刷新播放页 / mini 条 / 队列高亮 / MediaSession
-  6. Fade.preloadNext() 预缓冲下一首</pre></div>
+  6. Fade.preloadNext() 预缓冲下一首（桌面端由音频引擎预下载下一首）</pre></div>
+
+    <h3>Windows 原生音频引擎</h3>
+    <p>Windows 桌面端启动时，<span class="mono">native-audio.js</span> 会把全局 <span class="mono">audio</span> 换成一个接口兼容的代理对象，原有播放器、歌词、进度条、托盘与系统媒体控件无需改写。后端 <span class="mono">src-tauri/src/audio_engine/</span> 负责：</p>
+    <ul>
+      <li><strong>解码与输出</strong>：Symphonia 解码 MP3 / AAC / M4A / FLAC / OGG / WAV / ALAC，Hermite 插值重采样到设备采样率；Windows 通过 cpal（WASAPI）独占输出回调线程，输出 32-bit float。</li>
+      <li><strong>播放列表与自动切歌</strong>：前端在 <span class="mono">syncQueue()</span> 把队列、当前索引、模式与各音源 Cookie 同步给 Rust。协调线程提前解析 / 下载下一首到本地缓存，当前曲结束后无缝切歌；末尾由前端 <span class="mono">onEnded</span> 继续走随心听 / 推荐链。</li>
+      <li><strong>交叉淡化</strong>：输出混音层同时解码两首，剩余时间到达设定秒数后用等功率曲线（cos / sin）互补混合；交接时前端收到状态事件并调用 <span class="mono">onNativeTrackChange(idx)</span> 同步 UI。单曲循环在引擎内直接重头播放。</li>
+      <li><strong>10 段 EQ</strong>：在输出回调内做 31.5Hz–16kHz peaking biquad + 预增益 + 软限幅；<span class="mono">audio-engine.js</span> 的开关、预设、滑块只负责保存设置并调用 <span class="mono">audio_engine_set_eq</span>，Web 端仍使用 WebAudio。</li>
+      <li><strong>缓存</strong>：在线音源优先用前端已解析的 <span class="mono">_rawUrl</span>，否则直接调 <span class="mono">127.0.0.1:17890 / 17891</span> 的 <span class="mono">/song/url/v1</span>；下载到应用缓存 <span class="mono">audio-cache/</span>（3 天自动清理）。</li>
+      <li><strong>回退</strong>：非 Windows、非 Tauri、拖拽导入的 <span class="mono">blob:</span> 本地文件、以及 opus / webm / aiff 等 Symphonia 未启用的格式继续使用原 <span class="mono">&lt;audio&gt;</span> 元素。</li>
+    </ul>
+    <table class="tbl">
+      <thead><tr><th>命令 / 事件</th><th>方向</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td>audio_engine_set_queue / play / pause / stop / seek</td><td>前端 → Rust</td><td>同步队列与播放控制</td></tr>
+        <tr><td>audio_engine_set_volume / set_crossfade / set_eq</td><td>前端 → Rust</td><td>音量、交叉淡化秒数、EQ 参数</td></tr>
+        <tr><td>audio_engine_get_status</td><td>前端 → Rust</td><td>初始化时拿一次引擎状态</td></tr>
+        <tr><td>milayer://audio-state</td><td>Rust → 前端</td><td>约 90ms 推送播放态 / 进度 / 当前索引 / 错误</td></tr>
+      </tbody>
+    </table>
 
     <h3>队列规则</h3>
     <ul>
@@ -356,7 +378,8 @@ scripts/sync-ui.sh /path/to/YinXue-Milayer</pre></div>
     </ul>
 
     <h3>交叉淡化</h3>
-    <p>主 <span class="mono">audio</span> 照常播到尾，另起一个隐藏的 <span class="mono">preAudio</span> 提前缓冲下一首。交叉开始时副轨从 0 渐强、主轨渐弱，结束时主元素换源并 seek 到副元素当前位置，两路同时把音量互补推完——同一段音频两路同相位相加，总响度恒定，不会有“砰”也不会有空档。默认 3 秒，可调，0 秒即关闭。</p>
+    <p><strong>Windows 桌面端</strong>由 Rust 混音层完成：下一首提前解码到独立 Deck，最后 N 秒两首同时推进并按等功率曲线（cos / sin）互补混合，到点直接交接为新的主 Deck，没有换源空档；<span class="mono">Fade</span> 只负责把设置秒数同步给引擎。</p>
+    <p><strong>Web / 其他回退环境</strong>：主 <span class="mono">audio</span> 照常播到尾，另起一个隐藏的 <span class="mono">preAudio</span> 提前缓冲下一首；交叉开始时副轨从 0 渐强、主轨渐弱，结束时主元素换源并 seek 到副元素当前位置，两路同时把音量互补推完。默认 3 秒，可调，0 秒即关闭。</p>
 
     <h3>波浪进度条</h3>
     <p><span class="mono">#barFill</span> 仍是唯一进度来源，波形只读它的百分比：已播段是持续流动的正弦波，播放头白点贴着波形走；暂停时振幅缓动到 0（波浪被“抚平”成直线），继续播放再立起来。</p>
