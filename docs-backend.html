@@ -554,28 +554,88 @@ limit_req zone=api burst=20 nodelay;</pre></div>
     <tr><td>歌单与专辑</td><td><span class="mono">/playlist/detail</span> <span class="mono">/playlist/track/all</span> <span class="mono">/album</span></td></tr>
     <tr><td>歌手与 MV</td><td><span class="mono">/artist/detail</span> <span class="mono">/artists</span> <span class="mono">/artist/album</span> <span class="mono">/artist/mv</span> <span class="mono">/mv/url</span> <span class="mono">/simi/song</span></td></tr>
     <tr><td>账号</td><td><span class="mono">/login/status</span> <span class="mono">/user/account</span> <span class="mono">/user/playlist</span> <span class="mono">/likelist</span> <span class="mono">/like</span> <span class="mono">/playlist/subscribe</span> <span class="mono">/artist/sub</span> <span class="mono">/artist/sublist</span></td></tr>
-    <tr><td>扫码登录</td><td><span class="mono">/login/qr/key</span> <span class="mono">/login/qr/create</span> <span class="mono">/login/qr/check</span></td></tr>
+    <tr><td>扫码登录</td><td><span class="mono">/login/qr/key</span> <span class="mono">/login/qr/create?channel=app|qq|wx</span> <span class="mono">/login/qr/check</span></td></tr>
   </tbody>
 </table>
 
-<h3>扫码登录：一个二维码，三种 App 都能扫</h3>
-<p>二维码来自 QQ 音乐自己的 <span class="mono">music.login.LoginServer / CreateQRCode</span>，内容是 QQ 音乐授权页，所以 QQ 音乐 App、QQ、微信扫的是同一个码。会话存在进程内存里，默认 15 分钟过期。</p>
-<div class="code"><pre>GET /login/qr/create
-   └─► { code: 200, data: { key, qrimg, expiresIn: 900, tip } }
-         后端同时为这个 key 拉起 MQTT over WebSocket 监听推送
+<h3>扫码登录：三条真实通道</h3>
+<p>QQ 音乐的授权二维码只认 QQ 音乐 App，手机 QQ 和微信扫码会提示不支持。所以登录弹窗的「QQ 音乐 / QQ / 微信」三档不是同一张码，而是三条独立协议，统一通过 <span class="mono">/login/qr/create?channel=app|qq|wx</span> 出码、用同一套 <span class="mono">/login/qr/check?key=...</span> 查状态。会话存在进程内存里，扫码后的轮询都在后端后台任务里完成。</p>
 
-GET /login/qr/check?key=&lt;key&gt;     （前端 1~2 秒轮询一次）
+<table class="tbl">
+  <thead><tr><th>channel</th><th>扫码 App</th><th>协议与流程</th><th>有效期</th></tr></thead>
+  <tbody>
+    <tr><td><span class="mono">app</span></td><td>QQ 音乐 App</td><td><span class="mono">music.login.LoginServer.CreateQRCode</span> + MQTT 推送 / <span class="mono">GetQRCodeStatus</span> → <span class="mono">Login</span>（<span class="mono">tmeLoginType=6</span>）</td><td>900s</td></tr>
+    <tr><td><span class="mono">qq</span></td><td>手机 QQ</td><td>QQ 互联 <span class="mono">ptlogin2.qq.com</span>：<span class="mono">ptqrshow</span> → <span class="mono">ptqrlogin</span> → <span class="mono">check_sig</span> → <span class="mono">login_jump</span> → <span class="mono">authorize</span> → <span class="mono">QQConnectLogin.QQLogin</span>（<span class="mono">loginType=2</span>）</td><td>120s</td></tr>
+    <tr><td><span class="mono">wx</span></td><td>微信</td><td>微信开放平台 <span class="mono">open.weixin.qq.com/connect/qrconnect</span> → 长轮询 <span class="mono">lp.open.weixin.qq.com/connect/l/qrconnect</span> → <span class="mono">LoginServer.Login</span>（<span class="mono">tmeLoginType=1</span>）</td><td>300s</td></tr>
+  </tbody>
+</table>
+
+<div class="code"><pre>GET /login/qr/create?channel=app|qq|wx
+   └─► { code: 200, data: { key, qrimg, expiresIn, tip } }
+
+GET /login/qr/check?key=&lt;key&gt;     （前端 1~2 秒轮询一次，三个通道统一）
    ├─ 801  等待扫码
-   ├─ 802  已扫码，等手机确认（带昵称 / 头像）
+   ├─ 802  已扫码，等手机确认
    ├─ 803  登录成功，响应带 cookie
    ├─ 800  二维码过期，重新 create
    └─ 804  手机上点了取消</pre></div>
+
+<h4>通道一：QQ 音乐 App（<span class="mono">channel=app</span>）</h4>
+<p>二维码来自 <span class="mono">CreateQRCode</span>（<span class="mono">tmeAppID=qqmusic</span>），内容是 QQ 音乐授权页。后端为每个会话拉起 <span class="mono">wss://mu.y.qq.com/ws/handshake</span> 的 MQTT 推送监听，同时 <span class="mono">check</span> 用 <span class="mono">GetQRCodeStatus</span> 兜底轮询；只有拿到 <span class="mono">token</span> 才调 <span class="mono">Login</span>（<span class="mono">loginType=6, needCookie=1</span>），避免部分账号「已扫码但 token 为空」提前失败。</p>
+
+<h4>通道二：手机 QQ（<span class="mono">channel=qq</span>）</h4>
+<p>直接外链 QQ 登录页的话，登录态留在浏览器里，软件拿不到 Cookie。所以后端把 QQ 互联的网页登录流程在本地跑了一遍，相当于内置了官方「QQ 登录」：</p>
+<div class="code"><pre>GET xui.ptlogin2.qq.com/ssl/ptqrshow
+    appid=716027609, pt_3rd_aid=100497308, daid=383
+    └─► PNG 二维码 + Set-Cookie: qrsig=...
+
+后台每 1.6s：
+GET xui.ptlogin2.qq.com/ssl/ptqrlogin
+    ptqrtoken = hash33(qrsig, 0)   （Cookie 带 qrsig）
+    ├─ 66 等待   ├─ 67 已扫码   ├─ 65 过期
+    └─ 0 确认 → ptuiCB 第三个参数是 check_sig 地址
+
+确认后换凭证：
+GET  ssl.ptlogin2.graph.qq.com/check_sig
+     └─► 302 graph.qq.com/oauth2.0/login_jump
+         拿 p_uin / p_skey / pt_oauth_token
+GET  graph.qq.com/oauth2.0/login_jump
+POST graph.qq.com/oauth2.0/authorize
+     client_id=100497308, g_tk=hash33(p_skey, 5381), 随机 state
+     └─► 302 y.qq.com/portal/wx_redirect.html?code=...&state=...
+POST u.y.qq.com/cgi-bin/musicu.fcg
+     module=QQConnectLogin.LoginServer, method=QQLogin, param={code}
+     └─► musicid + musickey，loginType=2
+Cookie: uin=...; qqmusic_uin=...; qqmusic_key=...; qm_keyst=...; tmeLoginType=2</pre></div>
+
+<h4>通道三：微信（<span class="mono">channel=wx</span>）</h4>
+<p>走 QQ 音乐网页端「微信登录」用的微信开放平台 OAuth。appid 和回调都是 QQ 音乐网页公开的值，不需要自己申请开放平台应用：</p>
+<div class="code"><pre>GET open.weixin.qq.com/connect/qrconnect
+    appid=wx48db31d50e334801
+    redirect_uri=https://y.qq.com/portal/wx_redirect.html?login_type=2&amp;surl=https://y.qq.com/
+    scope=snsapi_login, state=STATE
+    └─► 页面里有 uuid=...
+GET open.weixin.qq.com/connect/qrcode/{uuid}   → 二维码图片
+
+后台长轮询：
+GET lp.open.weixin.qq.com/connect/l/qrconnect?uuid=...&amp;last=...&amp;_=...
+    ├─ 408 等待   ├─ 404 已扫码（之后带 last=404）
+    ├─ 405 确认（wx_code='...'）  ├─ 402 过期  └─ 403 取消
+
+换凭证：
+POST u.y.qq.com/cgi-bin/musicu.fcg
+     comm: ct=11, cv=14090008, tmeAppID=qqmusic, tmeLoginType=1 ...
+     req_0: music.login.LoginServer / Login
+     param: { code, strAppid: wx48db31d50e334801 }
+     └─► musicid + musickey，loginType=1
+Cookie: uin=...; qqmusic_uin=...; qqmusic_key=...; qm_keyst=...; tmeLoginType=1</pre></div>
+
 <ul>
-  <li><strong>双通道状态</strong>：MQTT 推送 <span class="mono">Scanned / Expired / Canceled / Cookies</span>，<span class="mono">check</span> 同时用 <span class="mono">GetQRCodeStatus</span> 兜底轮询；MQTT 已明确推送「已扫码」时不会被轮询结果覆盖回等待。</li>
-  <li><strong>换 Cookie 的时机</strong>：只有拿到 <span class="mono">token</span> 才调 <span class="mono">Login</span>（<span class="mono">loginType=6, needCookie=1</span>），避免部分账号「已扫码但 token 为空」提前失败。</li>
-  <li><strong>前端入口</strong>：登录弹窗右侧分段控件三选一「QQ 音乐 / QQ / 微信」，扫码都是同一个二维码；实际确认在手机上完成。网易云登录也改成了同语言的两段控件「扫码登录 / 手机号」。</li>
+  <li><strong>统一状态码</strong>：三条通道的 <span class="mono">check</span> 都返回 801 / 802 / 803 / 800 / 804，前端只认这一套。</li>
+  <li><strong>Cookie 里的 <span class="mono">tmeLoginType</span></strong>：QQ 音乐会按账号来源校验这个字段。QQ 音乐 App 登录是 6，手机 QQ 是 2，微信是 1；后续业务请求会在 <span class="mono">comm</span> 里带上同一个值，带错会被上游拒绝。</li>
+  <li><strong>前端入口</strong>：登录弹窗右侧分段控件「QQ 音乐 / QQ / 微信」对应 <span class="mono">channel=app/qq/wx</span>，切换即重新出对应通道的二维码；网易云登录是同语言的两段控件「扫码登录 / 手机号」。</li>
 </ul>
-<div class="note"><b>测试说明：</b>二维码生成、轮询状态码和 Cookie 解析已经实测；完整的 803 成功流程需要真实 QQ / 微信 / QQ 音乐 App 扫码确认，仓库不提供测试账号，所以没有自动化端到端登录测试。</div>
+<div class="note"><b>实测：</b>三条通道均已在本地用真实 App 扫码验证：出码、轮询状态、确认换 Cookie 都能走通。</div>
 
 <h3>QRC → TTML：逐字歌词怎么来的</h3>
 <p>QQ 没有公开返回 TTML 的接口，但 <span class="mono">GetPlayLyricInfo</span> 支持返回加密的 QRC（逐字时间轴）。后端自己完成解密、解析、转 TTML，接口是 <span class="mono">GET /lyric/ttml?id=&lt;songmid&gt;</span>。</p>
