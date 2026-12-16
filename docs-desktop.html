@@ -105,6 +105,7 @@ rsync -a --delete 前端目录/ ui/  \
         <tr><td>关闭行为</td><td>普通模式点 × 只是 <span class="mono">hide()</span> 收进托盘；性能模式会直接销毁主 WebView，下次打开再重建并恢复原位置 / 尺寸；只有托盘菜单里的「退出」才真的退出（<span class="mono">QUITTING</span> 原子标记）</td></tr>
         <tr><td>性能模式</td><td>后台只保留 Rust 壳、内嵌后端与原生音频线程：主 WebView、托盘菜单 WebView、关闭的任务栏歌词 WebView 全部销毁；托盘 / 系统媒体键 / 全局快捷键在无主界面时直接驱动 Rust 音频引擎（<span class="mono">AudioEngine::toggle / skip</span>），后台状态由 <span class="mono">milayer-bg-state</span> 线程同步到托盘缓存、SMTC、任务栏歌词与遥控状态；重建主界面时通过初始化脚本 <span class="mono">__milayerBootReattach</span> 直接接上当前曲目、进度与播放态，不重新加载或从头播放</td></tr>
         <tr><td>SMTC 宿主</td><td>系统媒体控件绑定在常驻隐藏原生窗口 <span class="mono">smtc-host</span>（无 WebView），主界面销毁重建不会导致系统媒体浮层消失</td></tr>
+        <tr><td>运行时目录</td><td>便携布局，不写 AppData：<span class="mono">appDirectoriesOverride</span> 把数据目录指到 exe 同级 <span class="mono">./data</span>（数据库 / 封面 / 离线 / 主题解包缓存 / active-theme.txt），缓存指到 <span class="mono">./cache</span>（audio-cache），WebView2 用户数据指到 <span class="mono">./cache/webview</span>（localStorage 设置、登录态）；主题 zip 放 exe 同级 <span class="mono">themes/</span></td></tr>
       </tbody>
     </table>
 
