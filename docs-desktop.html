@@ -184,7 +184,7 @@ netstat -ano | findstr :17890   # Windows</pre></div>
 <h3>歌曲下载与音乐库</h3>
 <p>下载走独立模块 <span class="mono">src-tauri/src/download.rs</span>，与播放时的临时离线缓存（<span class="mono">data/offline/</span>、<span class="mono">cache/audio-cache/</span>）分开；最终文件保存在 exe 根目录的 <span class="mono">music/</span>。</p>
 <ul>
-  <li><strong>入口</strong>：搜索结果歌曲卡片下载按钮、播放页下载按钮、歌单详情「下载全部」。确认弹窗以 Material 3 风格展示歌曲元数据（封面 / 标题 / 歌手 / 专辑 / 时长）、五档音质单选 chips、所选音质对应的实时文件大小（歌单逐首列出并显示合计），以及歌词选项 <span class="mono">TTML</span> / <span class="mono">LRC</span> / 不下载；弹窗音质独立于播放音质并记住上次选择。</li>
+  <li><strong>入口</strong>：搜索结果歌曲卡片下载按钮、播放页下载按钮、歌单详情「下载全部」。确认弹窗以 Material 3 风格展示歌曲元数据（封面 / 标题 / 歌手 / 专辑 / 时长）、五档音质 M3 分段单选按钮、所选音质对应的实时文件大小（歌单逐首列出并显示合计），以及歌词选项 <span class="mono">TTML</span> / <span class="mono">LRC</span> / 不下载；弹窗音质独立于播放音质并记住上次选择。</li>
   <li><strong>探测</strong>：<span class="mono">download_probe(tasks, level)</span> 并发解析所选音质直链并用 HEAD / Range 读取音频大小，同时检测 QRC / YRC 逐字歌词可用性，返回每首的 <span class="mono">size</span>、<span class="mono">word_lyric</span>、<span class="mono">level</span>。</li>
   <li><strong>并发与解析</strong>：<span class="mono">download_batch</span> 按任务列表 4 路并发（<span class="mono">buffer_unordered(4)</span>），每首按音源端口（网易云 17890 / QQ 17891）携带对应 Cookie 调 <span class="mono">/song/url/v1</span> 取直链，流式写入 <span class="mono">.part</span> 临时文件；<span class="mono">download://progress</span> 事件把总进度、单曲下载量与完成 / 失败状态推给前端浮条。</li>
   <li><strong>元数据</strong>：下载完成后用 <span class="mono">lofty</span> 写入标题、歌手、专辑艺人、专辑、曲目序号，并抓取封面（JPEG / PNG / WebP）写入 Front Cover；文件名为 <span class="mono">歌手 - 歌名.ext</span>，非法字符与 Windows 保留名自动清洗。</li>
