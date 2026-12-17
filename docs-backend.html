@@ -544,13 +544,13 @@ limit_req zone=api burst=20 nodelay;</pre></div>
   <li><strong>Cookie</strong>：与网易云一致，<span class="mono">cookie</span> 参数（body &gt; query）或 <span class="mono">Cookie</span> 请求头都能传；登录成功时响应里带回完整 cookie 字符串。</li>
 </ul>
 
-<h3>接口表（32 条）</h3>
+<h3>接口表（35 条）</h3>
 <table class="tbl">
   <thead><tr><th>分组</th><th>路径</th></tr></thead>
   <tbody>
     <tr><td>搜索与歌曲</td><td><span class="mono">/cloudsearch</span> <span class="mono">/search</span> <span class="mono">/search/suggest</span> <span class="mono">/song/detail</span> <span class="mono">/song/url</span> <span class="mono">/song/url/v1</span></td></tr>
     <tr><td>歌词</td><td><span class="mono">/lyric</span> <span class="mono">/lyric/new</span> <span class="mono">/lyric/ttml</span></td></tr>
-    <tr><td>推荐与榜单</td><td><span class="mono">/toplist</span> <span class="mono">/personalized</span> <span class="mono">/recommend/songs</span></td></tr>
+    <tr><td>推荐与榜单</td><td><span class="mono">/toplist</span> <span class="mono">/personalized</span> <span class="mono">/recommend/playlists</span> <span class="mono">/recommend/songs</span> <span class="mono">/user/daily-songs</span> <span class="mono">/user/guess-you-like</span></td></tr>
     <tr><td>歌单与专辑</td><td><span class="mono">/playlist/detail</span> <span class="mono">/playlist/track/all</span> <span class="mono">/album</span></td></tr>
     <tr><td>歌手与 MV</td><td><span class="mono">/artist/detail</span> <span class="mono">/artists</span> <span class="mono">/artist/album</span> <span class="mono">/artist/mv</span> <span class="mono">/mv/url</span> <span class="mono">/simi/song</span></td></tr>
     <tr><td>账号</td><td><span class="mono">/login/status</span> <span class="mono">/user/account</span> <span class="mono">/user/playlist</span> <span class="mono">/likelist</span> <span class="mono">/like</span> <span class="mono">/playlist/subscribe</span> <span class="mono">/artist/sub</span> <span class="mono">/artist/sublist</span></td></tr>

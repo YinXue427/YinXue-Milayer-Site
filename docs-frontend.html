@@ -38,7 +38,7 @@
     <h2>前端</h2>
     <div class="sub">13 节 · 从入口文件到动效</div>
     <nav class="toc" id="toc"><a href="#f01" data-t="f01"><i>01</i>概览与能力清单</a><a href="#f02" data-t="f02"><i>02</i>架构总图</a><a href="#f03" data-t="f03"><i>03</i>快速开始</a><a href="#f04" data-t="f04"><i>04</i>目录结构</a><a href="#f05" data-t="f05"><i>05</i>前端模块地图</a><a href="#f06" data-t="f06"><i>06</i>接口层</a><a href="#f07" data-t="f07"><i>07</i>歌词引擎</a><a href="#f08" data-t="f08"><i>08</i>播放与队列</a><a href="#f09" data-t="f09"><i>09</i>随心听</a><a href="#f10" data-t="f10"><i>10</i>本地存储</a><a href="#f11" data-t="f11"><i>11</i>遥控器模式</a><a href="#f12" data-t="f12"><i>12</i>设计系统与动效</a><a href="#f13" data-t="f13"><i>13</i>扩展机制</a></nav>
-    <div class="meta">最后更新：2026-12-13<br>对应版本 2.79.0（2.79-1211）</div>
+    <div class="meta">最后更新：2026-12-17<br>对应版本 2.79.0（2.79-1211）</div>
   </aside>
   <main class="dmain">
     <div class="readerbar"><span class="cnt" id="now">01</span><span>/ 13</span><div class="track"><div class="fill" id="pct"></div></div></div>
@@ -73,7 +73,7 @@
         <tr><td>mini → 全屏</td><td>clip-path 一镜到底，文字不被拉伸</td><td>zoom-transition.js</td></tr>
         <tr><td>mini 条 → 圆球</td><td>同一元素宽高与圆角连续插值</td><td>mini-orb.js</td></tr>
         <tr><td>遥控器模式</td><td>自绘焦点环，方向键 / OK / 返回，长按 OK 进全屏</td><td>remote-mode.js</td></tr>
-        <tr><td>新手引导</td><td>7 步：歌词动效、登录、手感、首页、播放页、快捷键</td><td>onboarding.js</td></tr>
+        <tr><td>新手引导</td><td>7 步毛玻璃卡片：欢迎、歌词动效、扫码登录、外观、主页与导航、播放页、快捷键；设置项当场生效，功能步骤聚光高亮</td><td>onboarding.js</td></tr>
         <tr class="grp"><td colspan="3">桌面端</td></tr>
         <tr><td>无边框窗口</td><td>1360×860，透明 + 阴影，自绘三颗窗口键</td><td>src-tauri/tauri.conf.json</td></tr>
         <tr><td>托盘</td><td>左键开关窗口，右键自绘菜单（预创建，不冷启动）</td><td>src-tauri/src/main.rs</td></tr>
@@ -204,7 +204,7 @@ scripts/sync-ui.sh /path/to/YinXue-Milayer</pre></div>
         <tr><td>fluid.js</td><td>WebGL 流体背景</td><td>uniform 控制颜色、软度、颗粒、鼠标</td></tr>
         <tr><td>zoom-transition.js</td><td>mini → 全屏的一镜到底</td><td>clip-path inset 扩张，不缩放内容</td></tr>
         <tr><td>mini-orb.js</td><td>mini 播放条 ↔ 右下角圆球</td><td>宽高与圆角连续插值，不是 scale</td></tr>
-        <tr><td>onboarding.js</td><td>7 步新手引导</td><td>完成标记 <span class="mono">onboarded</span></td></tr>
+        <tr><td>onboarding.js</td><td>7 步新手引导</td><td>全屏毛玻璃 + 分段进度条 + 聚光高亮；完成标记 <span class="mono">onboarded</span></td></tr>
         <tr><td>hotkeys.js</td><td>全局键盘：空格播放、Esc 逐层退、全屏左右切歌</td><td>输入框内不拦截</td></tr>
         <tr><td>favorites.js</td><td>收藏歌单、关注歌手</td><td>全部云端同步</td></tr>
         <tr><td>import-local.js</td><td>本地音频 / 歌词 / 封面的批量导入</td><td>支持 11 种音频、6 种图片格式</td></tr>
@@ -525,6 +525,14 @@ scripts/sync-ui.sh /path/to/YinXue-Milayer</pre></div>
         <tr><td>涟漪</td><td>Material 3 状态层，按下扩散，抬起淡出</td></tr>
       </tbody>
     </table>
+
+    <h3>新手引导（tour）</h3>
+    <p>首次启动先播开场动画，结束后进入 7 步引导。结构是 <span class="mono">#tour</span>（全屏遮罩）→ <span class="mono">#tourSpot</span>（聚光挖孔）→ <span class="mono">#tourCard</span>（M3 毛玻璃卡片）。设置类步骤隐藏遮罩与聚光，卡片居中显示，背景是 <span class="mono">backdrop-filter: blur(30px)</span> + 两层径向氛围光；功能导览步骤则给目标套 <span class="mono">box-shadow: 0 0 0 9999px</span> 聚光，卡片按目标位置自动贴右侧、下方或上方。</p>
+    <ul>
+      <li><strong>步骤</strong>：欢迎 → 歌词动效（三列圆角 tile，直接写 <span class="mono">LyricEngine</span> 与 <span class="mono">toggle3D</span>）→ 扫码登录（内嵌网易云 / QQ 二维码，复用 <span class="mono">login-qrcode.js</span> 与 <span class="mono">.qr-box / .qr-img / .qr-status / .qr-refresh</span> 结构）→ 外观（主题色 swatch + 低 / 中 / 高分段胶囊，实时写 <span class="mono">--accent</span> 与 <span class="mono">--bg-blur</span>）→ 主页与导航（高亮 <span class="mono">#toplistGrid / #homeGridList</span>）→ 播放页与歌词（高亮 <span class="mono">.cover-card / .p-left</span>）→ 快捷键。</li>
+      <li><strong>进度与动效</strong>：卡片顶部是 7 段进度条，已完成为灰白、当前步用 <span class="mono">--accent</span> 并带辉光；换步时图标 / 标题 / 描述 / 配置块以 0.38s 淡入上浮，卡片位置用 0.42–0.45s 弹簧曲线过渡，按钮悬停箭头右移、按下缩放。</li>
+      <li><strong>键盘与状态</strong>：支持 <span class="mono">← →</span> 切换、<span class="mono">Enter</span> 下一步、<span class="mono">Esc</span> 跳过；焦点在按钮上时 Enter 交给原生点击，避免连跳两步。完成或跳过写入 <span class="mono">onboarded</span>；「我的 → 重看引导」重播开场后再打开。</li>
+    </ul>
 
     <h3>双展示模式</h3>
     <p><span class="mono">view_mode</span> 两档：<strong>grid</strong> 是封面板块，卡片式；<strong>list</strong> 是传统列表，参考 Apple Music——歌名与歌手两行靠左，时长靠右，行距更松，封面小圆角。两种模式共用 <span class="mono">render.js</span>，只切容器 class 与模板。</p>
